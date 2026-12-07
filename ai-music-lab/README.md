@@ -1,48 +1,79 @@
 # ai-music-lab — lokaler Text-zu-Musik-Generator
 
-Lokales Experimentieren mit offenen Text-zu-Musik-Modellen (kein Cloud-Dienst,
-keine unofficial API-Wrapper, volle Datenkontrolle). Enthält:
+Lokales Experimentieren mit offenen Text-zu-Musik-Modellen (MusicGen / Meta
+AudioCraft). Keine Cloud, keine unofficial API-Wrapper, volle Datenkontrolle.
 
-- `generate.py` — CLI: Text-Prompt → WAV (MusicGen / Meta AudioCraft)
-- `setup.sh`, `requirements.txt` — reproduzierbares Setup
-- `docs/` — Architektur-Vergleich, Lizenz-Matrix, Security-Checkliste
-- `benchmark/` — Plan zum Vergleich lokaler Modelle (ACE-Step vs. YuE vs. MusicGen)
-
-## Quickstart
+## Intuitive Bedienung
 
 ```bash
-bash setup.sh
+bash setup.sh                 # einmalig: venv + Dependencies
 source .venv/bin/activate
-python generate.py --prompt "epischer Synthwave, 120 BPM" --seconds 8 --out out/song.wav
 ```
+
+| Was du willst | Befehl |
+|---|---|
+| 🧭 Interaktiv (fragt alles ab) | `python generate.py` oder `make run` |
+| ⚡ Schnell mit Preset | `python generate.py --preset lofi` oder `make demo` |
+| ✍️ Eigener Prompt | `python generate.py -p "epischer Synthwave, 120 BPM" -s 12` |
+| 📚 Batch (eine Zeile = ein Prompt) | `prompts.txt` editieren, dann `make batch` |
+| 🌐 Web-UI (Browser) | `pip install -r requirements-ui.txt` → `python app.py` → http://127.0.0.1:7860 |
+| ℹ️ Übersicht | `python generate.py --list-models` / `--list-presets` (`make list`) |
+
+Ausgaben landen automatisch in `out/<slug>_<modell>_<sek>s_<zeitstempel>.wav`
+(ueberschreibbar mit `-o meine_datei.wav`).
+
+### Presets
+
+| Preset | Prompt | Laenge |
+|---|---|---|
+| `synthwave` | epischer Synthwave, 120 BPM, Neon-Noir | 10 s |
+| `lofi` | entspannter Lo-Fi Beat, Vinyl-Knistern, Regen | 12 s |
+| `cinematic` | aufsteigender Orchester-Soundtrack, heroisch | 15 s |
+| `techno` | harter Techno, 140 BPM, pumpende Kick | 10 s |
+| `ambient` | ruhige Ambient-Pads | 20 s |
+| `jazz` | melancholisches Jazz-Piano in regnerischer Bar | 12 s |
+
+### Web-UI (optional)
+
+`app.py` startet eine Gradio-Oberflaeche: Preset-Dropdown fuellt Prompt und
+Laenge automatisch, Slider fuer Laenge/Guidance/Seed, Audio-Player fuer das
+Ergebnis. Modell wird gecacht (nur erster Lauf laedt Gewichte).
+
+## Code-Struktur
+
+- `core.py` — gemeinsame Logik: `MODELS`, `PRESETS`, `generate()`, Auto-Dateinamen, Modell-Cache (wird von CLI und UI genutzt)
+- `generate.py` — CLI: interaktiv / Flags / Batch (`--prompts-file`)
+- `app.py` — optionale Gradio-Web-UI (braucht `requirements-ui.txt`)
+- `Makefile` — Shortcuts: `make setup run demo batch ui list clean`
+- `prompts.txt` — Beispiel-Batch mit Kommentaren
+- `docs/` — Architektur-Vergleich, Lizenz-Matrix, Security-Checkliste
+- `benchmark/` — Vergleichsplan lokaler Modelle (ACE-Step vs. YuE2 vs. MusicGen)
 
 ## Modelle & Hardware (Richtwerte)
 
-| Modell-Shortcut | Hugging-Face-Checkpoint | VRAM (ca.) | Hinweis |
-|---|---|---|---|
-| `small` (default) | `facebook/musicgen-small` | 4–6 GB | schnell, fuer Tests |
-| `medium` | `facebook/musicgen-medium` | 8–12 GB | gute Qualitaet |
-| `large` | `facebook/musicgen-large` | 16+ GB | beste MusicGen-Qualitaet |
-| `melody` | `facebook/musicgen-melody` | 8–12 GB | zusaetzlich Melodie-Conditioning |
+| Modell | Checkpoint | VRAM (ca.) |
+|---|---|---|
+| `small` (Default) | `facebook/musicgen-small` | 4–6 GB |
+| `medium` | `facebook/musicgen-medium` | 8–12 GB |
+| `large` | `facebook/musicgen-large` | 16+ GB |
+| `melody` | `facebook/musicgen-melody` | 8–12 GB |
 
-CPU-Fallback funktioniert, ist aber sehr langsam. Gewichte belegen ca. 1–6 GB
-Plattenplatz (Download beim ersten Lauf).
+CPU-Fallback moeglich, aber sehr langsam. Gewichte (1–6 GB) werden beim ersten
+Lauf geladen und lokal gecacht.
 
 ## ⚠️ Lizenz-Hinweis (wichtig)
 
 - MusicGen-**Gewichte** sind **CC-BY-NC 4.0** → Output nur **nicht-kommerziell**.
-- Kommerziell uneingeschraenkt nutzbar: **ACE-Step 1.5** (Apache 2.0) und **Bark** (MIT).
-- **Stable Audio Open**: kommerziell bis 1 Mio. $ Jahresumsatz (Stability Community License).
-- Details siehe `docs/licenses.md`. Immer die Lizenz des **konkreten Checkpoints** prüfen.
+- Kommerziell uneingeschraenkt nutzbar: **ACE-Step 1.5** (Apache 2.0), **Bark** (MIT).
+- **Stable Audio Open**: kommerziell bis 1 Mio. $ Jahresumsatz.
+- Details: `docs/licenses.md` — immer die Lizenz des konkreten Checkpoints pruefen.
 
 ## Erweiterungen (geplant)
 
-- Gleiches CLI für **ACE-Step 1.5**: `pip install git+https://github.com/ACE-Editor/ACE-Step.git`
-- **YuE2** (volle Songs mit Vocals) über Hugging Face — braucht ~24 GB VRAM.
-- Lyrics-Pipeline: eigenes LLM erzeugt Lyrics + Struktur-Tags (`[Verse]`, `[Chorus]`),
-  die das Musik-Modell konditionieren.
+- ACE-Step 1.5 / YuE2 ueber dasselbe CLI/UI anbinden (volle Songs mit Vocals)
+- Lyrics-Pipeline: eigenes LLM erzeugt Lyrics + Struktur-Tags (`[Verse]`, `[Chorus]`)
 
 ## Verwandte Themen in diesem Repo
 
-`beat-architekt/` (Beat Architekt) und `ivdj-v3..v5` sind die Browser-Demos;
-dieses Verzeichnis ist bewusst **kein** Pages-Eintrag (siehe `pages.yml`-Exclude).
+`beat-architekt/` und `ivdj-v3..v5` sind die Browser-Demos; dieses Verzeichnis ist
+bewusst **kein** Pages-Eintrag (siehe `pages.yml`-Exclude).

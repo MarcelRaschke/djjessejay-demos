@@ -1,0 +1,2 @@
+# Optionale Zusatz-Dependencies fuer die Web-UI (app.py)
+gradio>=4.0
