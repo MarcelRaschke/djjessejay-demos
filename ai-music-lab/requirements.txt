@@ -1,8 +1,10 @@
 # Abhaengigkeiten explizit gelistet; audiocraft selbst wird in setup.sh mit
-# --no-deps installiert, damit das alte av-Pin von audiocraft>=1.3 auf
-# Python 3.12 nicht zum (fehlschlagenden) Source-Build von av zwingt.
-torch>=2.2
-torchaudio>=2.2
+# --no-deps installiert, damit das alte av-Pin von audiocraft>=1.3 auf neueren
+# Python-Versionen nicht zum (fehlschlagenden) Source-Build von av zwingt.
+# torch>=2.10: erste Version mit cp314-Wheels (Python 3.14); ab torch 2.15 ist
+# Python 3.11 das Minimum (3.10 faellt weg) -> siehe pyproject.toml requires-python.
+torch>=2.10
+torchaudio>=2.10
 transformers>=4.40
 einops
 av>=14          # Prebuilt-Wheel, bevor audiocraft installiert wird

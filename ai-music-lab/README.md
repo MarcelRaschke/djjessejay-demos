@@ -3,6 +3,17 @@
 Lokales Experimentieren mit offenen Text-zu-Musik-Modellen (MusicGen / Meta
 AudioCraft). Keine Cloud, keine unofficial API-Wrapper, volle Datenkontrolle.
 
+## Unterstützte Versionen (Stand Dez. 2026)
+
+| Komponente | Version | Hinweis |
+|---|---|---|
+| Python | **3.11 – 3.14** (CI-Matrix inkl. **3.14**) | `pyproject.toml`: `requires-python = ">=3.11,<3.15"`; torch liefert cp314-Wheels ab 2.10. Python 3.15 erst, sobald PyTorch Wheels dafür baut |
+| Node.js | **26 „Lithium" (LTS)** / `lts/*` | CI-Job prüft die statischen Demos auf Node 26; lokal hier mit Node getestet |
+| PyTorch | >= 2.10 | ab 2.15 ist Python 3.11 Minimum |
+
+CI: `.github/workflows/ai-music-lab-test.yml` testet die CLI (ohne ML-Stack, dank
+Lazy-Imports) auf Python 3.11–3.14 und die Demos auf Node 26 / latest LTS.
+
 ## Intuitive Bedienung
 
 ```bash
