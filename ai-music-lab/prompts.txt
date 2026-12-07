@@ -1,0 +1,8 @@
+# Batch-Prompts: eine Zeile = ein Prompt, # = Kommentar
+# Ausfuehren mit:  make batch   (oder: python generate.py --prompts-file prompts.txt)
+epischer Synthwave-Soundtrack, 120 BPM, Neon-Noir-Atmosphaere
+entspannter Lo-Fi Hip-Hop Beat, warmes Vinyl-Knistern
+cinematischer Orchester-Soundtrack, aufsteigend, heroisch
+harter Techno, 140 BPM, pumpende Kick
+ruhige Ambient-Flaechen zum Arbeiten
+melancholisches Jazz-Piano in einer regnerischen Bar
