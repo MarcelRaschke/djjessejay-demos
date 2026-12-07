@@ -1,0 +1,63 @@
+name: ai-music-lab tests
+
+# Laeuft bei PRs, die ai-music-lab oder diesen Workflow anfassen, sowie manuell.
+# Nutzt die Lazy-Imports in core.py: CLI-Checks brauchen keine ML-Dependencies.
+on:
+  pull_request:
+    paths:
+      - 'ai-music-lab/**'
+      - '.github/workflows/ai-music-lab-test.yml'
+  workflow_dispatch:
+
+jobs:
+  python:
+    name: python-${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.14 = aktuelles stable; 3.15 erst, wenn PyTorch Wheels dafuer baut
+        python-version: ['3.11', '3.12', '3.13', '3.14']
+    defaults:
+      run:
+        working-directory: ai-music-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '${{ matrix.python-version }}'
+      - name: Syntax-Check
+        run: python -m py_compile core.py generate.py app.py
+      - name: CLI ohne ML-Stack (lazy imports)
+        run: |
+          python generate.py --list-models
+          python generate.py --list-presets
+          python generate.py --help > /dev/null
+      - name: requires-python aus pyproject pruefen
+        run: python -c "import tomllib; d=tomllib.load(open('pyproject.toml','rb')); print('requires-python:', d['project']['requires-python'])"
+
+  node:
+    name: node-${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 26 = aktuelles LTS ("Lithium"); 'lts/*' folgt kuenftig automatisch dem Latest LTS
+        node-version: ['26', 'lts/*']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Node-Version melden
+        run: node --version
+      - name: Statische Demos pruefen (index.html je Demo-Ordner)
+        run: |
+          node -e "
+            const fs = require('fs');
+            const skip = new Set(['.git', '.github', '_site', 'ai-music-lab']);
+            const dirs = fs.readdirSync('.').filter(d => !skip.has(d) && !d.startsWith('.') && fs.statSync(d).isDirectory());
+            const bad = dirs.filter(d => !fs.existsSync(d + '/index.html'));
+            if (bad.length) { console.error('fehlendes index.html in:', bad.join(', ')); process.exit(1); }
+            console.log('OK, Demos mit index.html:', dirs.join(', '));
+          "
