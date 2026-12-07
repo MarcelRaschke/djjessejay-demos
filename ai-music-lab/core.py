@@ -31,6 +31,36 @@ PRESETS: dict[str, dict[str, object]] = {
 _MODEL_CACHE: dict[tuple[str, str], object] = {}
 
 
+def _patch_audiocraft_cpu() -> None:
+    """CPU-/xformers-Shim fuer audiocraft 1.3.
+
+    audiocraft nutzt xformers nur, wenn `memory_efficient=True` gesetzt ist
+    (Init-Check, LowerTriangularMask, memory_efficient_attention). Ist xformers
+    nicht nutzbar (z. B. CPU-only ohne passendes mslk), wird `memory_efficient`
+    auf False gezwungen – dann arbeitet audiocraft komplett mit PyTorch
+    (SDPA bzw. Dot-Product-Attention + selbstgebauter Causal-Maske).
+    Mit funktionierendem xformers bleibt alles unveraendert.
+    """
+    try:
+        from xformers.ops import LowerTriangularMask, memory_efficient_attention  # noqa: F401
+        return  # xformers nutzbar -> nichts patchen
+    except ImportError:
+        pass
+    try:
+        import audiocraft.modules.transformer as _tf
+
+        _tf._verify_xformers_memory_efficient_compat = lambda: None  # type: ignore[attr-defined]
+        _orig_init = _tf.StreamingMultiheadAttention.__init__
+
+        def _init_no_xformers(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+            kwargs["memory_efficient"] = False
+            _orig_init(self, *args, **kwargs)
+
+        _tf.StreamingMultiheadAttention.__init__ = _init_no_xformers  # type: ignore[assignment]
+    except Exception:
+        pass
+
+
 def slugify(text: str, max_len: int = 40) -> str:
     """Prompt -> dateitauglicher Slug."""
     s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
@@ -46,6 +76,8 @@ def auto_out_path(prompt: str, model: str, seconds: float) -> str:
 def load_model(name: str, device: str | None = None):
     """Laedt (und cached) ein MusicGen-Modell."""
     import torch
+
+    _patch_audiocraft_cpu()
     from audiocraft.models import MusicGen
 
     if device is None:
@@ -68,7 +100,6 @@ def generate(
 ) -> dict:
     """Generiert einen Track und speichert ihn als WAV. Gibt Metadaten zurueck."""
     import torch
-    import torchaudio
 
     if model not in MODELS:
         raise ValueError(f"unbekanntes Modell '{model}' – verfuegbar: {', '.join(MODELS)}")
@@ -81,9 +112,13 @@ def generate(
     print(f"generiere: {prompt!r} ({model}, {seconds}s, cfg={cfg}, seed={seed})")
     wav = m.generate([prompt])  # [1, channels, samples]
 
+    # WAV via soundfile schreiben (torchaudio.save braucht ab 2.9 torchcodec):
+    import soundfile as sf
+
     out_path = pathlib.Path(out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    torchaudio.save(str(out_path), wav[0].cpu(), m.sample_rate)
+    audio = wav[0].cpu().numpy()  # [channels, samples]
+    sf.write(str(out_path), audio.T, m.sample_rate)  # soundfile erwartet [samples, channels]
     return {
         "out": str(out_path),
         "sample_rate": m.sample_rate,

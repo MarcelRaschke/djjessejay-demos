@@ -1,4 +1,18 @@
+# Abhaengigkeiten explizit gelistet; audiocraft selbst wird in setup.sh mit
+# --no-deps installiert, damit das alte av-Pin von audiocraft>=1.3 auf
+# Python 3.12 nicht zum (fehlschlagenden) Source-Build von av zwingt.
 torch>=2.2
 torchaudio>=2.2
-audiocraft>=1.3        # MusicGen (Meta)
 transformers>=4.40
+einops
+av>=14          # Prebuilt-Wheel, bevor audiocraft installiert wird
+julius
+soundfile
+librosa
+flashy
+num2words
+spacy
+torchmetrics
+huggingface-hub
+tqdm
+# xformers ist OPTIONAL (nur GPU-Pfad); auf CPU arbeitet core.py ohne xformers.

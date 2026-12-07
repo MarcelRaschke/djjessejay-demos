@@ -61,6 +61,15 @@ Ergebnis. Modell wird gecacht (nur erster Lauf laedt Gewichte).
 CPU-Fallback moeglich, aber sehr langsam. Gewichte (1–6 GB) werden beim ersten
 Lauf geladen und lokal gecacht.
 
+## Troubleshooting
+
+- **Python 3.12 / `av` baut fehl**: `setup.sh` installiert `audiocraft` mit `--no-deps`
+  und alle echten Deps (inkl. `av>=14` als Wheel) aus `requirements.txt`.
+- **CPU-only: `ImportError: xformers is not installed`**: wird automatisch gepatcht
+  (`core.py::_patch_audiocraft_cpu`) – Torch-SDPA wird als Attention-Backend genutzt.
+- **spacy-Modell fehlt**: `python -m spacy download en_core_web_sm`
+- **Erster Lauf dauert**: Gewichte (~1–6 GB) werden einmalig von Hugging Face geladen und gecacht.
+
 ## ⚠️ Lizenz-Hinweis (wichtig)
 
 - MusicGen-**Gewichte** sind **CC-BY-NC 4.0** → Output nur **nicht-kommerziell**.
