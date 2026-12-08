@@ -55,6 +55,11 @@ und die WAVs nach `benchmark/out/`. Prompts liegen in `benchmark/prompts.txt` (p
 modell,prompt_id,seed,mos,elo,lyrics_adhaerenz,laenge_s,inferenz_s,vram_gb,lizenz_score
 ```
 
+## Cloud-GPU (kein eigener GPU-Rechner noetig)
+
+Schritt-fuer-Schritt-Anleitung (RunPod / Spheron / Vast.ai, Preise Dez. 2026, SSH, Kosten-Stop)
+plus Setup-Skript `benchmark/cloud-setup.sh` siehe **[docs/cloud-gpu.md](../docs/cloud-gpu.md)**.
+
 ## Offene Punkte
 
 - [ ] ACE-Step 1.5 Basis-Modell auf < 4 GB VRAM verifizieren (ggf. quantisierte Variante)

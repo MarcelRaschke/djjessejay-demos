@@ -18,7 +18,7 @@ Arbeitsweise pro Phase: Branch `vibe/<slug>-499c5f` → PR → CI (`ai-music-lab
 ## Phasen
 
 ### Phase 0 — Benchmark ausführen (Hypothesen H1–H4 prüfen) · Priorität: **kritisch** · Status: Skript fertig
-- `benchmark/run.py` (Prompts x Modelle x Seeds -> `results.csv` + WAVs) und `benchmark/prompts.txt` (p01–p10) sind fertig; lokal auf CPU mit musicgen-small validiert (2 Prompts, 1 Seed, WAV + CSV OK). **Offen: GPU-Lauf** mit allen Modellen.
+- `benchmark/run.py` (Prompts x Modelle x Seeds -> `results.csv` + WAVs) und `benchmark/prompts.txt` (p01–p10) sind fertig; lokal auf CPU mit musicgen-small validiert (2 Prompts, 1 Seed, WAV + CSV OK). **Offen: GPU-Lauf** mit allen Modellen — am einfachsten gemietete Cloud-GPU, siehe **[docs/cloud-gpu.md](cloud-gpu.md)** (RunPod/Spheron/Vast.ai, RTX 4090 ab ~$0.07–0.89/h, geschätzt < $2 gesamt) + `benchmark/cloud-setup.sh`.
 - **Ziel**: ACE-Step 1.5 vs. YuE2-3B vs. MusicGen-medium messen (Plan in `benchmark/plan.md`)
 - **Hypothesen** (aus plan.md): H1 ACE-Step <4 GB VRAM mit Vocals · H2 MusicGen beste Instrumental-Qualität/30 s-Limit · H3 YuE2 beste Songstruktur, ~24 GB, langsamstes · H4 nur ACE-Step (Apache 2.0) + Bark (MIT) kommerziell frei
 - **Akzeptanz**: `benchmark/results.csv` + `report.md` mit MOS/ELO (n≥10, blind), Lyrics-Adhärenz, VRAM-Peak, Inferenzzeit, Lizenz-Score; H1–H4 jeweils belegt/widerlegt
