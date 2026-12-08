@@ -28,12 +28,68 @@ jobs:
           mkdir -p _site
           rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude 'README.md' --exclude 'ai-music-lab' ./ _site/
           {
-            echo '<!doctype html><meta charset="utf-8"><title>DJ Jesse Jay — Demos</title><h1>DJ Jesse Jay — Demos</h1><ul>'
+            cat <<'HTML'
+          <!doctype html>
+          <html lang="de">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>DJ Jesse Jay — Demos</title>
+          <link rel="icon" type="image/png" href="ivdj-v6/assets/djjj-favicon.png">
+          <style>
+          @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;400;600;800&display=swap');
+          :root{--bg:#06080d;--card:#0f1520;--border:#1a2438;--cyan:#00f0ff;--magenta:#ff00aa;--text:#e8ecf4;--dim:#6a7a96}
+          *{margin:0;padding:0;box-sizing:border-box}
+          body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overflow-x:hidden}
+          body::before{content:'';position:fixed;inset:0;background:linear-gradient(rgba(0,240,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.02) 1px,transparent 1px);background-size:60px 60px;pointer-events:none}
+          .glow{position:fixed;width:600px;height:600px;border-radius:50%;filter:blur(150px);opacity:.08;pointer-events:none}
+          .glow.cyan{background:var(--cyan);top:-200px;left:-200px}
+          .glow.magenta{background:var(--magenta);bottom:-200px;right:-200px}
+          main{position:relative;max-width:1100px;margin:0 auto;padding:64px 24px 48px}
+          h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-.5px}
+          .grad{background:linear-gradient(90deg,var(--cyan),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+          .sub{color:var(--dim);margin-top:10px;font-size:15px}
+          .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:36px}
+          .card{position:relative;display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;text-decoration:none;color:var(--text);transition:border-color .2s,box-shadow .2s,transform .2s}
+          .card:hover{border-color:var(--cyan);box-shadow:0 0 24px rgba(0,240,255,.15);transform:translateY(-2px)}
+          .name{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--cyan)}
+          .title{font-size:17px;font-weight:600}
+          .desc{font-size:13px;color:var(--dim);line-height:1.6}
+          .arrow{position:absolute;top:18px;right:18px;color:var(--dim);transition:color .2s}
+          .card:hover .arrow{color:var(--cyan)}
+          footer{margin-top:48px;color:#3a4a66;font-size:12px;text-align:center}
+          </style>
+          </head>
+          <body>
+          <div class="glow cyan"></div>
+          <div class="glow magenta"></div>
+          <main>
+          <header>
+          <h1>DJ Jesse Jay <span class="grad">— Demos</span></h1>
+          <p class="sub">Browser-Demos: Beat Architekt, iVDJ-Versionen, XDJ-Hardware — alles lokal im Browser, zero Dependencies.</p>
+          </header>
+          <div class="grid">
+          HTML
             for d in _site/*/; do
               n=$(basename "$d")
-              [ -f "$d/index.html" ] && echo "<li><a href=\"$n/\">$n</a></li>"
+              [ -f "$d/index.html" ] || continue
+              t=$(grep -oPm1 '(?<=<title>)[^<]+' "$d/index.html" 2>/dev/null || true)
+              [ -n "$t" ] || t="$n"
+              desc=$(case "$n" in
+                beat-architekt) echo 'Beat Architekt — Phasen 1–34: Sequencer, FX, Automation, Export.' ;;
+                ivdj-v*) echo 'iVDJ Single-Page-App: Web Audio, Canvas-Visuals, WebMIDI, 13 KI-Feature-Module.' ;;
+                xdj-hardware) echo 'XDJ/DJM Hardware-Mapping & Live-MIDI-Monitor.' ;;
+                *) echo 'Demo' ;;
+              esac)
+              printf '        <a class="card" href="%s/"><span class="name">%s</span><span class="title">%s</span><span class="desc">%s</span><span class="arrow">→</span></a>\n' "$n" "$n" "$t" "$desc"
             done
-            echo '</ul>'
+            cat <<'HTML'
+          </div>
+          <footer>DJ Jesse Jay — Demos · Web Audio API, Canvas, Zero Dependencies</footer>
+          </main>
+          </body>
+          </html>
+          HTML
           } > _site/index.html
 
       - uses: actions/configure-pages@v5
