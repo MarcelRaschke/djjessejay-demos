@@ -88,6 +88,11 @@ Lauf geladen und lokal gecacht.
 - **Stable Audio Open**: kommerziell bis 1 Mio. $ Jahresumsatz.
 - Details: `docs/licenses.md` — immer die Lizenz des konkreten Checkpoints pruefen.
 
+## Roadmap
+
+Die Phasen-Planung (Benchmark H1–H4, ACE-Step-Engine, Lyrics-Pipeline mit lokalem MoE,
+Post-Processing, Compliance/Release) liegt in [`docs/roadmap.md`](docs/roadmap.md).
+
 ## Erweiterungen (geplant)
 
 - ACE-Step 1.5 / YuE2 ueber dasselbe CLI/UI anbinden (volle Songs mit Vocals)
