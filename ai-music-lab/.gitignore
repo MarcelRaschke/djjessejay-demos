@@ -1,5 +1,7 @@
 .venv/
 out/
+benchmark/out/
+benchmark/results.csv
 *.wav
 *.mp3
 __pycache__/

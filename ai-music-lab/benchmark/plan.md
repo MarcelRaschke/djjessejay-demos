@@ -32,6 +32,23 @@ strukturiert nach: Hypothese aufstellen → belegen/widerlegen → dokumentieren
 4. **Auswertung**: Mittelwerte + Wilcoxon-Vorzeichen-Rang-Test (p < 0,05) für Paarvergleiche.
 5. **Dokumentation**: `results.csv` + `report.md` mit H1–H4: **belegt / widerlegt / unentscheidbar**.
 
+## Ausfuehrung mit `run.py`
+
+```bash
+# Schnelltest (CPU ok):
+python benchmark/run.py --models musicgen-small --seconds 4 --seeds 42 --limit 2
+
+# Voller Lauf auf GPU (24 GB+ fuer yue2):
+python benchmark/run.py --models musicgen-small,musicgen-medium,acestep,yue2 --seconds 8 --seeds 42,43
+
+# Nur Plan anzeigen:
+python benchmark/run.py --dry-run
+```
+
+`run.py` schreibt pro Kombination (Modell x Prompt x Seed) eine Zeile nach
+`benchmark/results.csv` (inferenz_s, vram_gb, device, lizenz_score, status/fehler)
+und die WAVs nach `benchmark/out/`. Prompts liegen in `benchmark/prompts.txt` (p01–p10).
+
 ## Ergebnis-Template (`results.csv`)
 
 ```csv

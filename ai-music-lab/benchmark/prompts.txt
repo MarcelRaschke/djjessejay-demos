@@ -1,0 +1,12 @@
+# Benchmark-Prompts (10 Stueck: Genres x Stimmungen) – eine Zeile = ein Prompt
+# Reihenfolge und IDs (p01..p10) erzeugt run.py automatisch.
+epischer Synthwave-Soundtrack, 120 BPM, Neon-Noir-Atmosphaere
+entspannter Lo-Fi Hip-Hop Beat, warmes Vinyl-Knistern, Regen im Hintergrund
+cinematischer Orchester-Soundtrack, aufsteigend und heroisch, Streicher und Pauken
+harter Techno, 140 BPM, pumpende Kick, industrielle Halle
+ruhige Ambient-Flaechen, pad-lastig, zum Arbeiten oder Einschlafen
+melancholisches Jazz-Piano in einer regnerischen Bar, Besen auf der Snare
+progressive House, 124 BPM, aufsteigender Build, warmer Bass
+deep House mit sanftem Rhodes, 120 BPM, club-tauglich
+aggressiver Drum & Bass, 174 BPM, verzerrte Reese-Bassline
+akustischer Singer-Songwriter, Gitarre und dezenter Brush-Drum, intim
