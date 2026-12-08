@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 PY := .venv/bin/python
 
 .PHONY: setup run demo ui batch list clean

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Benchmark-Plan: lokale Text-zu-Musik-Modelle vergleichen
 
 Ziel: **ACE-Step 1.5** vs. **YuE2-3B** vs. **MusicGen-medium** auf gleicher Hardware,

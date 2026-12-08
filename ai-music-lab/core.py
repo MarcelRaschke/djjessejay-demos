@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Kern-Logik von ai-music-lab (wird von generate.py und app.py verwendet).
 
 Bewusst ohne schwere Imports auf Modulebene: torch/audiocraft werden erst

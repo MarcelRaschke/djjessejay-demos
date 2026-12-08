@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Architektur-Vergleich: Text-zu-Musik-Systeme
 
 Stand: Ende 2025 / Anfang 2026. Quellen: publizierte Paper (arXiv) und Modellkarten.

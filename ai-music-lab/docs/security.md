@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Security-Checkliste: eigene Anwendung mit Musik-KI
 
 Orientiert an OWASP LLM Top 10, angepasst auf Text-zu-Musik-Pipelines.

@@ -36,6 +36,25 @@ jobs:
       - name: requires-python aus pyproject pruefen
         run: python -c "import tomllib; d=tomllib.load(open('pyproject.toml','rb')); print('requires-python:', d['project']['requires-python'])"
 
+  license:
+    name: license-check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-music-lab
+    steps:
+      - uses: actions/checkout@v4
+      - name: LICENSE vorhanden (MIT)
+        run: test -f LICENSE && grep -q "MIT License" LICENSE
+      - name: SPDX-Header in allen Textquellen
+        run: |
+          bad=0
+          while IFS= read -r f; do
+            grep -q "SPDX-License-Identifier" "$f" || { echo "fehlt SPDX: $f"; bad=1; }
+          done < <(git ls-files . | grep -E '\.(py|sh|md|toml|txt)$|(^|/)Makefile$|^\.gitignore$')
+          [ "$bad" = 0 ] && echo "OK: alle Textdateien haben SPDX-Header (LICENSE ausgenommen)"
+          exit $bad
+
   node:
     name: node-${{ matrix.node-version }}
     runs-on: ubuntu-latest

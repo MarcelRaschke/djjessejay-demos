@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Setup für ai-music-lab. Funktioniert auf Python 3.12+ (CPU und GPU).
 set -euo pipefail
 
