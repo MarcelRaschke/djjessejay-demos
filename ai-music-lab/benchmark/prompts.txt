@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Benchmark-Prompts (10 Stueck: Genres x Stimmungen) – eine Zeile = ein Prompt
 # Reihenfolge und IDs (p01..p10) erzeugt run.py automatisch.
 epischer Synthwave-Soundtrack, 120 BPM, Neon-Noir-Atmosphaere

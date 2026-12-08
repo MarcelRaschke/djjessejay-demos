@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Batch-Prompts: eine Zeile = ein Prompt, # = Kommentar
 # Ausfuehren mit:  make batch   (oder: python generate.py --prompts-file prompts.txt)
 epischer Synthwave-Soundtrack, 120 BPM, Neon-Noir-Atmosphaere

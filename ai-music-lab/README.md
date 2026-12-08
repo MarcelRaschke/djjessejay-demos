@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # ai-music-lab — lokaler Text-zu-Musik-Generator
 
 Lokales Experimentieren mit offenen Text-zu-Musik-Modellen (MusicGen / Meta
@@ -80,6 +81,11 @@ Lauf geladen und lokal gecacht.
   (`core.py::_patch_audiocraft_cpu`) – Torch-SDPA wird als Attention-Backend genutzt.
 - **spacy-Modell fehlt**: `python -m spacy download en_core_web_sm`
 - **Erster Lauf dauert**: Gewichte (~1–6 GB) werden einmalig von Hugging Face geladen und gecacht.
+
+## Lizenz & FOSS
+
+- **Code ist FOSS (MIT)**: `LICENSE` + `SPDX-License-Identifier: MIT` in jeder Datei; CI prueft das (`license`-Job).
+- ⚠️ **Default-Engine (MusicGen) ist NICHT FOSS**: Gewichte CC-BY-NC 4.0 → Output nur nicht-kommerziell. Fuer FOSS-sauberen Output: `--models acestep` (Apache 2.0) oder `bark` (MIT).
 
 ## ⚠️ Lizenz-Hinweis (wichtig)
 

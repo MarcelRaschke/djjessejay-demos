@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Optionale Web-UI fuer ai-music-lab.
 
 Start:  python app.py     ->  http://127.0.0.1:7860

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Roadmap: ai-music-lab
 
 Stand: 2026-12-08 · Default-Branch `3550e38` · Releases v1.0.0–v1.1.1 · Pages-Tag `pages-2026-12-08`

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Metadaten fuer ai-music-lab (Script-Projekt; Installation laeuft ueber setup.sh/venv).
 # Stand Dez 2026: Python 3.14 stable (3.14.x), Node.js 26 "Lithium" LTS.
 # PyTorch liefert cp314-Wheels ab torch 2.10; ab torch 2.15 ist Python 3.11 Minimum.
@@ -8,7 +9,8 @@ version = "1.1.0"
 description = "Lokaler Text-zu-Musik-Generator (MusicGen): intuitive CLI + optionale Gradio-Web-UI"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
-license = { text = "MIT (Code); Modellgewichte siehe docs/licenses.md (CC-BY-NC etc.)" }
+license = "MIT"
+license-files = ["LICENSE"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",

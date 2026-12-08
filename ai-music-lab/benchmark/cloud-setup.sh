@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # cloud-setup.sh – idempotentes Setup auf einer frischen Cloud-GPU-Instanz (Ubuntu 22.04+).
 # Aufruf: bash benchmark/cloud-setup.sh   (aus ai-music-lab/ heraus, oder mit REPO_DIR)
 set -euo pipefail

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Benchmark-Runner: Prompts x Modelle x Seeds -> results.csv + WAVs.
 
 Beispiele:

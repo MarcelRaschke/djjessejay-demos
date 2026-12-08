@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Cloud-GPU-Setup für den Phase-0-Benchmark
 
 Stand: Dez. 2026. Ziel: `benchmark/run.py` mit allen Modellen (musicgen-small/medium, acestep, yue2) auf gemieteter GPU laufen lassen — ohne eigene GPU.

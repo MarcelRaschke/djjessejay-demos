@@ -1,4 +1,11 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Lizenz-Matrix: Musik-Modelle & Output
+
+## FOSS-Status dieses Projekts (ai-music-lab)
+
+- **Code**: MIT — siehe `LICENSE`; jede Textdatei traegt `SPDX-License-Identifier: MIT` (CI-Check `license` in `ai-music-lab-test.yml` erzwingt das) → REUSE-konform.
+- **Default-Engine (MusicGen)**: Gewichte CC-BY-NC 4.0 — **nicht** OSI/FSF-frei. Fuer FOSS-sauberen Output Engine/Modell wechseln: `acestep` (Apache 2.0) oder `bark` (MIT) — siehe Tabelle unten.
+- **KI-Output / Urheberrecht**: USA — rein KI-generiertes nicht schuetzbar (US Copyright Office, Jan 2025); EU — Schutz nur bei menschlicher geistiger Schoepfung.
 
 Stand: Ende 2025 / Anfang 2026. **Immer die Lizenz des konkreten Checkpoints auf
 Hugging Face pruefen** — Lizenzen aendern sich zwischen Versionen.
