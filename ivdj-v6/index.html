@@ -750,6 +750,13 @@ body::before {
       <canvas id="mx-viz" width="800" height="100" style="width:100%;height:100px;background:#06080d" aria-label="Frequenzspektrum des Mixers"></canvas>
       <p id="mx-status" role="status" style="color:var(--text-secondary)">Dateien auswählen und Wiedergabe starten.</p>
     </section>
+    <section style="margin:30px 0;padding:20px;border:1px solid var(--purple);border-radius:16px;background:var(--bg-card)" aria-labelledby="real-stem-title">
+      <h2 id="real-stem-title">🎼 STEM-Trennung · experimentell</h2>
+      <p style="color:var(--text-secondary);margin:10px 0">HT-Demucs trennt Drums, Bass, Other und Vocals lokal im Browser. Beim ersten Start werden ONNX Runtime und ein Modell von etwa 166 MB geladen. Die Audiodatei wird nicht hochgeladen. Für diesen Prototyp: höchstens 30 Sekunden; die Verarbeitung kann auf Mobilgeräten lange dauern.</p>
+      <label>Audioausschnitt auswählen <input id="real-stem-file" type="file" accept="audio/*"></label>
+      <p><button id="real-stem-load" type="button">Modell laden</button> <button id="real-stem-run" type="button">Vier Stems erzeugen</button></p>
+      <p id="real-stem-status" role="status" style="color:var(--text-secondary)">Modell noch nicht geladen.</p><div id="real-stem-results"></div>
+    </section>
     <div class="section-title">Kern-Module</div>
     <div class="feature-grid" id="overview-grid"></div>
 
@@ -1454,10 +1461,10 @@ const features = [
     "id": "stem",
     "icon": "🔬",
     "title": "STEM-Trennung",
-    "tag": "NICHT VERFÜGBAR",
+    "tag": "EXPERIMENTELL",
     "status": "alpha",
     "color": "cyan",
-    "desc": "Kein Trennmodell eingebunden; die bisherige Rauschsimulation wurde deaktiviert.",
+    "desc": "Experimentelle ONNX-Integration vorhanden; echter Modelllauf und Qualitätstest stehen aus.",
     "details": {
       "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
     }
@@ -11036,7 +11043,7 @@ function toggleVideoExportVisualizer(analyzer) {
   <div style="font-size:13px;font-weight:600;color:var(--lime);margin-bottom:12px">🎼 STEM-Trennung (derzeit nicht verfügbar)</div>
 
   <!-- Model Loading Status -->
-  <div id="stemModelStatus" style="padding:8px;background:rgba(170,255,0,0.08);border-left:3px solid var(--lime);border-radius:4px;font-size:10px;margin-bottom:12px;color:var(--lime)">⚠️ Kein Trennmodell eingebunden. Neuronale STEM-Trennung ist derzeit nicht verfügbar.</div>
+  <div id="stemModelStatus" style="padding:8px;background:rgba(170,255,0,0.08);border-left:3px solid var(--lime);border-radius:4px;font-size:10px;margin-bottom:12px;color:var(--lime)">⚠️ Dieses frühere STEM-Panel ist deaktiviert. Nutze die experimentelle STEM-Trennung in der Übersicht.</div>
 
   <!-- Sample Selection -->
   <div style="margin-bottom:12px">
@@ -11060,7 +11067,7 @@ function toggleVideoExportVisualizer(analyzer) {
   <div id="stemProcessingStatus" style="padding:8px;background:rgba(170,255,0,0.08);border-left:3px solid var(--lime);border-radius:4px;font-size:10px;margin-bottom:12px;color:var(--lime);display:none"></div>
 
   <!-- Separation Button -->
-  <button id="stemSeparateBtn" disabled title="Kein funktionsfähiges Trennmodell eingebunden" onclick="beginStemSeparation()" style="width:100%;padding:10px;background:rgba(170,255,0,0.2);border:1px solid var(--lime);color:var(--lime);border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;margin-bottom:12px;transition:all 0.2s">
+  <button id="stemSeparateBtn" disabled title="Dieses ältere Panel ist deaktiviert; öffne die STEM-Trennung in der Übersicht" onclick="beginStemSeparation()" style="width:100%;padding:10px;background:rgba(170,255,0,0.2);border:1px solid var(--lime);color:var(--lime);border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;margin-bottom:12px;transition:all 0.2s">
     🎬 In Stems trennen
   </button>
 
@@ -11817,11 +11824,11 @@ async function initializeStemSeparation() {
   stemSeparationState.modelLoaded = false;
   stemSeparationState.separationModel = null;
   const status = document.getElementById('stemModelStatus');
-  if (status) status.textContent = '⚠️ Kein Trennmodell eingebunden. Neuronale STEM-Trennung ist derzeit nicht verfügbar.';
+  if (status) status.textContent = '⚠️ Dieses frühere STEM-Panel ist deaktiviert. Nutze die experimentelle STEM-Trennung in der Übersicht.';
 }
 
 async function separateSampleToStems() {
-  throw new Error('Kein funktionsfähiges Trennmodell eingebunden.');
+  throw new Error('Dieses ältere Panel ist deaktiviert; öffne die STEM-Trennung in der Übersicht.');
 }
 
 async function generateSpectrograms(stems) {
@@ -15794,5 +15801,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('pagehide',()=>decks.forEach(d=>{if(d.url)URL.revokeObjectURL(d.url)}),{once:true});
 })();
 </script>
+<script src="stem-engine.js" defer></script>
 </body>
 </html>
