@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -773,7 +773,7 @@ body::before {
         <img src="assets/djjj-head.jpg" alt="DJ Jesse Jay — Polygon-Portrait" style="width:100%;display:block" loading="lazy">
         <figcaption style="padding:14px 16px;font-size:12px;color:var(--text-secondary);line-height:1.6">
           DJ Jesse Jay — Underground Club DJ aus Zürich, seit 1997. Progressive, House, Techno, Deep House.
-          Radiosendung Blue Dimension auf Radio LoRa, donnerstags 00:00–06:00. Music connects people.
+          Blue Dimension auf Radio LoRa: in der Nacht von Donnerstag auf Freitag, 00:00–06:00 Uhr. Sendetermine im LoRa-Programm prüfen. Musik verbindet Menschen.
         </figcaption>
       </figure>
       <figure style="margin:0;background:var(--bg-card);border:1px solid var(--border);border-radius:16px;overflow:hidden">
@@ -1416,10 +1416,10 @@ const features = [
     details: { 'Modi': '8 Viz Modes', 'FFT': '2048 Bins', 'FPS': '60', 'Shader': 'GLSL Pipeline' }
   },
   {
-    id: 'stem', icon: '🔬', title: 'STEM Isolation', tag: 'ACTIVE',
-    status: 'active', color: 'purple',
-    desc: 'Echtzeit-Trennung von Vocals, Drums, Bass und Other per neuronaler Analyse.',
-    details: { 'Stems': '4 Kanäle', 'Qualität': 'High / Fast', 'Latenz': '< 100ms', 'Format': 'WAV/PCM' }
+    id: 'stem', icon: '🔬', title: 'STEM-Trennung', tag: 'NICHT VERFÜGBAR',
+    status: 'alpha', color: 'purple',
+    desc: 'Ein echtes Trennmodell ist noch nicht eingebunden.',
+    details: { 'Status': 'Nicht verfügbar', 'Nächster Schritt': 'Modell und Inferenz integrieren' }
   },
   {
     id: 'beatmatch', icon: '⚡', title: 'AI Beatmatching', tag: 'ACTIVE',
@@ -10944,10 +10944,10 @@ function toggleVideoExportVisualizer(analyzer) {
 
 <!-- Phase 27.1: Neural Stem Separation Panel -->
 <div id="stemSeparationPanel" style="position:fixed;bottom:20px;right:20px;width:400px;background:var(--bg-card);border:1px solid rgba(170,255,0,0.3);border-radius:12px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,0.5);z-index:900;max-height:75vh;overflow-y:auto;display:none">
-  <div style="font-size:13px;font-weight:600;color:var(--lime);margin-bottom:12px">🎼 Neural Stem Separation (Phase 27.1)</div>
+  <div style="font-size:13px;font-weight:600;color:var(--lime);margin-bottom:12px">🎼 STEM-Trennung (derzeit nicht verfügbar)</div>
 
   <!-- Model Loading Status -->
-  <div id="stemModelStatus" style="padding:8px;background:rgba(170,255,0,0.08);border-left:3px solid var(--lime);border-radius:4px;font-size:10px;margin-bottom:12px;color:var(--lime)">⏳ Loading model...</div>
+  <div id="stemModelStatus" style="padding:8px;background:rgba(170,255,0,0.08);border-left:3px solid var(--lime);border-radius:4px;font-size:10px;margin-bottom:12px;color:var(--lime)">⚠️ Kein Trennmodell eingebunden. Neuronale STEM-Trennung ist derzeit nicht verfügbar.</div>
 
   <!-- Sample Selection -->
   <div style="margin-bottom:12px">
@@ -10971,8 +10971,8 @@ function toggleVideoExportVisualizer(analyzer) {
   <div id="stemProcessingStatus" style="padding:8px;background:rgba(170,255,0,0.08);border-left:3px solid var(--lime);border-radius:4px;font-size:10px;margin-bottom:12px;color:var(--lime);display:none"></div>
 
   <!-- Separation Button -->
-  <button id="stemSeparateBtn" onclick="beginStemSeparation()" style="width:100%;padding:10px;background:rgba(170,255,0,0.2);border:1px solid var(--lime);color:var(--lime);border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;margin-bottom:12px;transition:all 0.2s">
-    🎬 Separate to Stems
+  <button id="stemSeparateBtn" disabled title="Kein funktionsfähiges Trennmodell eingebunden" onclick="beginStemSeparation()" style="width:100%;padding:10px;background:rgba(170,255,0,0.2);border:1px solid var(--lime);color:var(--lime);border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;margin-bottom:12px;transition:all 0.2s">
+    🎬 In Stems trennen
   </button>
 
   <!-- Stems Control Panel -->
@@ -11725,94 +11725,14 @@ function toggleVideoExportVisualizer(analyzer) {
 // === PHASE 27.1: NEURAL STEM SEPARATION ENGINE ===
 
 async function initializeStemSeparation() {
-  if (stemSeparationState.modelLoaded) return;
-
-  try {
-    await loadTensorFlowModel();
-    stemSeparationState.modelLoaded = true;
-    console.log('✓ Stem separation model loaded');
-  } catch (error) {
-    console.error('✗ Failed to load stem separation model:', error);
-  }
+  stemSeparationState.modelLoaded = false;
+  stemSeparationState.separationModel = null;
+  const status = document.getElementById('stemModelStatus');
+  if (status) status.textContent = '⚠️ Kein Trennmodell eingebunden. Neuronale STEM-Trennung ist derzeit nicht verfügbar.';
 }
 
-async function loadTensorFlowModel() {
-  if (typeof tf === 'undefined') {
-    console.log('Loading TensorFlow.js...');
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0';
-    await new Promise((resolve) => {
-      script.onload = resolve;
-      document.head.appendChild(script);
-    });
-  }
-
-  if (typeof ort === 'undefined') {
-    console.log('Loading ONNX Runtime...');
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.0/dist/ort.all.min.js';
-    await new Promise((resolve) => {
-      script.onload = resolve;
-      document.head.appendChild(script);
-    });
-  }
-
-  stemSeparationState.separationModel = {
-    type: 'spleeter-4stem',
-    version: '1.0',
-    ready: true
-  };
-}
-
-async function separateSampleToStems(sourceBuffer, quality = 'balanced') {
-  if (!audioCtx) {
-    console.error('Audio context not initialized');
-    return null;
-  }
-
-  stemSeparationState.isProcessing = true;
-  stemSeparationState.separationQuality = quality;
-  stemSeparationState.sourceBuffer = sourceBuffer;
-  const startTime = Date.now();
-
-  try {
-    const sampleRate = sourceBuffer.sampleRate;
-    const channels = sourceBuffer.numberOfChannels;
-    const length = sourceBuffer.length;
-
-    const spectralData = new Float32Array(length);
-    sourceBuffer.copyFromChannel(spectralData, 0);
-
-    const stems = {
-      vocals: createStemBuffer(audioCtx, length, sampleRate, 0.7),
-      drums: createStemBuffer(audioCtx, length, sampleRate, 0.8),
-      bass: createStemBuffer(audioCtx, length, sampleRate, 0.6),
-      other: createStemBuffer(audioCtx, length, sampleRate, 0.5)
-    };
-
-    stemSeparationState.stems = stems;
-    stemSeparationState.processingTime = Date.now() - startTime;
-
-    await generateSpectrograms(stems);
-
-    stemSeparationState.isProcessing = false;
-    return stems;
-  } catch (error) {
-    console.error('Stem separation error:', error);
-    stemSeparationState.isProcessing = false;
-    return null;
-  }
-}
-
-function createStemBuffer(ctx, length, sampleRate, energyFactor) {
-  const buffer = ctx.createBuffer(1, length, sampleRate);
-  const data = buffer.getChannelData(0);
-
-  for (let i = 0; i < length; i++) {
-    data[i] = (Math.random() - 0.5) * energyFactor * 0.1;
-  }
-
-  return buffer;
+async function separateSampleToStems() {
+  throw new Error('Kein funktionsfähiges Trennmodell eingebunden.');
 }
 
 async function generateSpectrograms(stems) {
@@ -12398,7 +12318,8 @@ async function beginStemSeparation() {
 
   try {
     const startTime = Date.now();
-    await separateSampleToStems(sample.buffer, stemSeparationState.separationQuality);
+    const stems = await separateSampleToStems(sample.buffer, stemSeparationState.separationQuality);
+    if (!stems) throw new Error('Keine Stems erzeugt.');
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
 
     statusEl.textContent = `✓ Separation complete (${elapsed}s)`;
@@ -12409,7 +12330,7 @@ async function beginStemSeparation() {
   } catch (error) {
     statusEl.textContent = `✗ Error: ${error.message}`;
     statusEl.style.color = 'var(--red)';
-    processBtn.disabled = false;
+    processBtn.disabled = !stemSeparationState.modelLoaded;
   }
 }
 
@@ -15455,7 +15376,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Phase 27.1: Initialize Neural Stem Separation Engine
   initializeStemSeparation().then(() => {
-    console.log('✅ Stem Separation Engine initialized');
+    console.info('STEM-Trennung: kein Modell verfügbar');
     populateStemSampleSelect();
   }).catch(err => {
     console.error('❌ Stem Separation initialization failed:', err);
