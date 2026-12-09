@@ -692,8 +692,8 @@ body::before {
     <span class="version-badge">iVDJ v6</span>
   </div>
   <nav class="header-nav">
-    <button class="nav-btn active" onclick="showPanel('overview')">Overview</button>
-    <button class="nav-btn" onclick="showPanel('features')">Features</button>
+    <button class="nav-btn active" onclick="showPanel('overview')">Übersicht</button>
+    <button class="nav-btn" onclick="showPanel('features')">Funktionen</button>
     <button class="nav-btn" onclick="showPanel('beat')">Beat Architekt</button>
     <button class="nav-btn" onclick="showPanel('arch')">Architektur</button>
   </nav>
@@ -706,11 +706,11 @@ body::before {
   <div id="panel-overview" class="panel active">
     <div class="hero">
       <h1>DJ Jesse Jay <span class="gradient">AI v2.1</span></h1>
-      <p class="subtitle">Beat Architekt — 13 KI-Module für die nächste Generation des Browser-basierten DJ-Erlebnisses</p>
+      <p class="subtitle">Beat Architekt — Browser-Studio mit experimentellen Modulen und transparentem Funktionsstatus</p>
       <div class="hero-stats">
         <div class="hero-stat">
           <div class="num">13</div>
-          <div class="label">AI Features</div>
+          <div class="label">Module im Überblick</div>
         </div>
         <div class="hero-stat">
           <div class="num">6</div>
@@ -721,8 +721,8 @@ body::before {
           <div class="label">Lines of Code</div>
         </div>
         <div class="hero-stat">
-          <div class="num">0</div>
-          <div class="label">Dependencies</div>
+          <div class="num">Web</div>
+          <div class="label">Browser-Studio</div>
         </div>
       </div>
     </div>
@@ -735,16 +735,27 @@ body::before {
         <li>Hero-Stat „Versionen" auf 6 aktualisiert</li>
         <li>Neue Galerie „Studio &amp; Setup" im Overview</li>
         <li>Diese Changelog-Karte direkt im Overview-Panel</li>
-        <li>Unverändert: 0 Dependencies — Web Audio API, Canvas, WebMIDI, localStorage/IndexedDB</li>
+        <li>Web Audio und Canvas im Browser; optionale Cloud-Funktionen benötigen externe Firebase-Skripte und Konfiguration.</li>
       </ul>
     </div>
 
+    <section id="ivdj-mixer" style="margin:30px 0;padding:20px;border:1px solid var(--cyan);border-radius:16px;background:var(--bg-card)">
+      <h2>🎚️ Zwei-Deck-Mixer <small style="font-size:12px;color:var(--text-secondary)">Experimentell · lokal</small></h2>
+      <p style="margin:10px 0;color:var(--text-secondary)">Lade zwei Audiodateien. Die Tempoangleichung nutzt manuell eingegebene BPM; die Beats müssen von Hand ausgerichtet werden.</p>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px"><strong>Deck A</strong><input aria-label="Audiodatei Deck A" id="mx-file-a" type="file" accept="audio/*"><audio id="mx-a" controls preload="metadata" style="width:100%"></audio><label>BPM A <input id="mx-bpm-a" type="number" min="40" max="240" value="125" style="width:75px"></label></div>
+        <div style="flex:1;min-width:220px"><strong>Deck B</strong><input aria-label="Audiodatei Deck B" id="mx-file-b" type="file" accept="audio/*"><audio id="mx-b" controls preload="metadata" style="width:100%"></audio><label>BPM B <input id="mx-bpm-b" type="number" min="40" max="240" value="125" style="width:75px"></label> <button id="mx-sync" type="button">B an A angleichen</button></div>
+      </div>
+      <label style="display:block;margin-top:16px">Crossfader A ↔ B <input id="mx-cross" type="range" min="0" max="100" value="50" style="width:100%"></label>
+      <canvas id="mx-viz" width="800" height="100" style="width:100%;height:100px;background:#06080d" aria-label="Frequenzspektrum des Mixers"></canvas>
+      <p id="mx-status" role="status" style="color:var(--text-secondary)">Dateien auswählen und Wiedergabe starten.</p>
+    </section>
     <div class="section-title">Kern-Module</div>
     <div class="feature-grid" id="overview-grid"></div>
 
     <!-- MINI VISUALIZER -->
     <div class="viz-container">
-      <div class="section-title" style="margin-bottom:16px">Live Neural Visualizer Preview</div>
+      <div class="section-title" style="margin-bottom:16px">Visualisierung · Vorschau</div>
       <canvas class="viz-canvas" id="vizCanvas"></canvas>
     </div>
 
@@ -1392,82 +1403,160 @@ body::before {
 // === FEATURE DATA ===
 const features = [
   {
-    id: 'voice', icon: '🗣️', title: 'Voice Commands', tag: 'ACTIVE',
-    status: 'active', color: 'cyan',
-    desc: 'Sprachsteuerung für Deck-Kontrolle, Effekte und Navigation via Web Speech API.',
-    details: { 'API': 'Web Speech Recognition', 'Latenz': '< 200ms', 'Befehle': '40+', 'Sprachen': 'DE / EN' }
+    "id": "voice",
+    "icon": "🗣️",
+    "title": "Sprachbefehle",
+    "tag": "NICHT NACHGEWIESEN",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Im Quellcode wurde keine Web-Speech-Anbindung gefunden.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'aidj', icon: '🤖', title: 'AI DJ Mode', tag: 'ACTIVE',
-    status: 'active', color: 'magenta',
-    desc: 'Automatisches Mixing mit BPM-Sync, Key-Matching und intelligenten Übergängen.',
-    details: { 'Algorithmus': 'Energy + Key Match', 'Transition': '4-32 Bars', 'Modi': 'Smooth / Hard / Creative', 'Accuracy': '94%' }
+    "id": "aidj",
+    "icon": "🤖",
+    "title": "KI-DJ-Modus",
+    "tag": "TEILWEISE",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Mixempfehlungen und Setlist-Heuristiken sind vorhanden; automatisches Deck-Mixing ist nicht nachgewiesen.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'musicgen', icon: '🎼', title: 'Music Generation', tag: 'ALPHA',
-    status: 'alpha', color: 'orange',
-    desc: 'On-the-fly Pattern-Generierung für Drums, Bass und melodische Elemente.',
-    details: { 'Engine': 'Algorithmic + ML', 'Genres': '8 Presets', 'Output': 'Real-time Audio', 'Tempo': '60-180 BPM' }
+    "id": "musicgen",
+    "icon": "🎼",
+    "title": "Musikgeneration",
+    "tag": "PROTOTYP",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Pattern-Generierung ist implementiert; eine neuronale Musikgeneration ist nicht belegt.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'vizsync', icon: '🎆', title: 'Visual Sync Engine', tag: 'ACTIVE',
-    status: 'active', color: 'lime',
-    desc: 'Audio-reaktive Visualisierungen synchron zu BPM, Frequenz und Energie.',
-    details: { 'Modi': '8 Viz Modes', 'FFT': '2048 Bins', 'FPS': '60', 'Shader': 'GLSL Pipeline' }
+    "id": "vizsync",
+    "icon": "🎆",
+    "title": "Visualisierung",
+    "tag": "TEILWEISE",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Canvas und Frequenzanalyse sind vorhanden; Synchronisation und Latenz sind nicht validiert.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'stem', icon: '🔬', title: 'STEM-Trennung', tag: 'NICHT VERFÜGBAR',
-    status: 'alpha', color: 'purple',
-    desc: 'Ein echtes Trennmodell ist noch nicht eingebunden.',
-    details: { 'Status': 'Nicht verfügbar', 'Nächster Schritt': 'Modell und Inferenz integrieren' }
+    "id": "stem",
+    "icon": "🔬",
+    "title": "STEM-Trennung",
+    "tag": "NICHT VERFÜGBAR",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Kein Trennmodell eingebunden; die bisherige Rauschsimulation wurde deaktiviert.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'beatmatch', icon: '⚡', title: 'AI Beatmatching', tag: 'ACTIVE',
-    status: 'active', color: 'cyan',
-    desc: 'Tempo-Ramping und Grid-Alignment mit Machine-Learning-gestützter Erkennung.',
-    details: { 'Modi': 'Auto / Manual / Smart', 'Accuracy': '99.2%', 'Ramping': 'Linear / Curve', 'Threshold': 'Configurable' }
+    "id": "beatmatch",
+    "icon": "⚡",
+    "title": "Beatmatching",
+    "tag": "PROTOTYP",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Tempo- und Sample-Analyse existieren; zuverlässiges Grid-Alignment ist nicht belegt.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'harmonic', icon: '🎵', title: 'Harmonic Mixing', tag: 'ACTIVE',
-    status: 'active', color: 'magenta',
-    desc: 'Camelot-Wheel Key-Detection und kompatible Key-Vorschläge für harmonische Sets.',
-    details: { 'System': 'Camelot / Open Key', 'Detection': 'FFT Chroma', 'Suggestions': 'Top 5', 'Accuracy': '92%' }
+    "id": "harmonic",
+    "icon": "🎵",
+    "title": "Harmonische Mischung",
+    "tag": "TEILWEISE",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Camelot-Abstände und Setlist-Heuristik vorhanden; automatische Tonarterkennung ist nicht belegt.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'mixpoint', icon: '📍', title: 'Predictive Mix Points', tag: 'ALPHA',
-    status: 'alpha', color: 'orange',
-    desc: 'KI-gestützte Analyse optimaler Übergangspunkte basierend auf Struktur und Energie.',
-    details: { 'Analyse': 'Breakdown / Build / Peak', 'Vocal Clash': 'Warning System', 'Confidence': '85-95%', 'Preview': 'Visual + Audio' }
+    "id": "mixpoint",
+    "icon": "📍",
+    "title": "Mixpunkte",
+    "tag": "PROTOTYP",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Loop- und Energieheuristiken vorhanden; optimale Mixpunkte sind nicht validiert.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'neuralvfx', icon: '🧬', title: 'Neural Style VFX', tag: 'ALPHA',
-    status: 'alpha', color: 'purple',
-    desc: 'Style-Transfer auf Visualisierungen mit CyberPunk, Ambient, Retro & Organic Presets.',
-    details: { 'Styles': 'CyberPunk / Ambient / Retro / Organic', 'Intensity': '0-100%', 'Engine': 'Canvas + Shader', 'Realtime': 'Yes' }
+    "id": "neuralvfx",
+    "icon": "🧬",
+    "title": "Neural Style VFX",
+    "tag": "NICHT NACHGEWIESEN",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Ein neuronales Style-Transfer-Modell ist im Quellcode nicht nachgewiesen.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'collab', icon: '🌐', title: 'WebRTC Collaboration', tag: 'ACTIVE',
-    status: 'active', color: 'blue',
-    desc: 'Live DJ Sessions mit Peer-to-Peer Audio/Video-Streaming und Canvas-Sync.',
-    details: { 'Protokoll': 'WebRTC DataChannel', 'Latenz': '< 50ms', 'Peers': 'Max 4', 'Sync': 'BPM + Deck State' }
+    "id": "collab",
+    "icon": "🌐",
+    "title": "WebRTC-Zusammenarbeit",
+    "tag": "NICHT NACHGEWIESEN",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Eine WebRTC-Verbindung und Signalisierung sind nicht nachgewiesen.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'cloud', icon: '☁️', title: 'Cloud Sync', tag: 'ACTIVE',
-    status: 'active', color: 'cyan',
-    desc: 'Session-Persistenz mit automatischem Backup und geräteübergreifendem Zugriff.',
-    details: { 'Storage': 'IndexedDB + Cloud', 'Backup': 'Auto / Manual', 'Sync': 'Real-time', 'Auth': 'Token-based' }
+    "id": "cloud",
+    "icon": "☁️",
+    "title": "Cloud-Synchronisierung",
+    "tag": "KONFIGURATION NÖTIG",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Firebase-Code ist vorhanden; Zugang, Regeln und geräteübergreifende Synchronisierung sind nicht getestet.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'haptic', icon: '📳', title: 'Haptic Feedback', tag: 'ACTIVE',
-    status: 'active', color: 'lime',
-    desc: 'Vibration auf Beat-Hits, Cue-Alerts und Fehlerbenachrichtigungen für taktiles Feedback.',
-    details: { 'API': 'Vibration API', 'Trigger': 'Beat / Cue / Error', 'Pattern': 'Configurable', 'Mobile': 'Optimized' }
+    "id": "haptic",
+    "icon": "📳",
+    "title": "Haptisches Feedback",
+    "tag": "NICHT NACHGEWIESEN",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Eine Anbindung an die Vibration API wurde nicht gefunden.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'mobile', icon: '📱', title: 'Mobile Companion', tag: 'ALPHA',
-    status: 'alpha', color: 'orange',
-    desc: 'Remote-Control via QR-Code-Pairing mit WebSocket-Synchronisation (12ms Latenz).',
-    details: { 'Pairing': 'QR Code', 'Protokoll': 'WebSocket', 'Latenz': '12ms', 'Controls': 'Full Deck + FX' }
+    "id": "mobile",
+    "icon": "📱",
+    "title": "Mobiler Begleiter",
+    "tag": "NICHT NACHGEWIESEN",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "QR-Kopplung, WebSocket-Verbindung und 12-ms-Latenz sind nicht nachgewiesen.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   }
 ];
 
@@ -15691,5 +15780,19 @@ document.addEventListener('DOMContentLoaded', () => {
   </label>
 </div>
 
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const decks = ['a','b'].map(id => ({audio:$('mx-'+id), file:$('mx-file-'+id), url:null, gain:null}));
+  let ctx, analyser, master;
+  function crossfade(){if(!ctx)return;const x=Number($('mx-cross').value)/100;decks[0].gain.gain.setTargetAtTime(Math.cos(x*Math.PI/2)*0.65,ctx.currentTime,0.01);decks[1].gain.gain.setTargetAtTime(Math.sin(x*Math.PI/2)*0.65,ctx.currentTime,0.01)}
+  async function init(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();analyser=ctx.createAnalyser();analyser.fftSize=512;master.connect(analyser);analyser.connect(ctx.destination);decks.forEach(d=>{d.gain=ctx.createGain();ctx.createMediaElementSource(d.audio).connect(d.gain);d.gain.connect(master)});crossfade();draw()}await ctx.resume()}
+  decks.forEach(d=>{d.file.addEventListener('change',()=>{const f=d.file.files[0];if(!f)return;d.audio.pause();if(d.url)URL.revokeObjectURL(d.url);d.url=URL.createObjectURL(f);d.audio.src=d.url;d.audio.load();$('mx-status').textContent='Geladen: '+f.name});d.audio.addEventListener('play',()=>init().catch(e=>{$('mx-status').textContent='Audio konnte nicht gestartet werden: '+e.message}));d.audio.addEventListener('error',()=>{$('mx-status').textContent='Diese Audiodatei konnte nicht geladen werden.'})});
+  $('mx-cross').addEventListener('input',crossfade);
+  $('mx-sync').addEventListener('click',()=>{let a=Number($('mx-bpm-a').value),b=Number($('mx-bpm-b').value);if(!Number.isFinite(a)||!Number.isFinite(b)||a<40||a>240||b<40||b>240){$('mx-status').textContent='Bitte BPM zwischen 40 und 240 eingeben.';return}const rate=a/b;if(rate<0.5||rate>2){$('mx-status').textContent='Tempoverhältnis ausserhalb des unterstützten Bereichs.';return}decks[1].audio.playbackRate=rate;$('mx-status').textContent='Deck B: '+(rate*100).toFixed(1)+' % Tempo. Beats manuell ausrichten.'});
+  function draw(){const c=$('mx-viz'),g=c.getContext('2d'),data=new Uint8Array(analyser.frequencyBinCount);function tick(){requestAnimationFrame(tick);analyser.getByteFrequencyData(data);g.fillStyle='#06080d';g.fillRect(0,0,c.width,c.height);g.fillStyle='#00d9ef';const n=64,w=c.width/n;for(let i=0;i<n;i++){const h=data[i]/255*c.height;g.fillRect(i*w,c.height-h,Math.max(1,w-2),h)}}tick()}
+  window.addEventListener('pagehide',()=>decks.forEach(d=>{if(d.url)URL.revokeObjectURL(d.url)}),{once:true});
+})();
+</script>
 </body>
 </html>
