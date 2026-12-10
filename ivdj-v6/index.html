@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -692,8 +692,8 @@ body::before {
     <span class="version-badge">iVDJ v6</span>
   </div>
   <nav class="header-nav">
-    <button class="nav-btn active" onclick="showPanel('overview')">Overview</button>
-    <button class="nav-btn" onclick="showPanel('features')">Features</button>
+    <button class="nav-btn active" onclick="showPanel('overview')">Übersicht</button>
+    <button class="nav-btn" onclick="showPanel('features')">Funktionen</button>
     <button class="nav-btn" onclick="showPanel('beat')">Beat Architekt</button>
     <button class="nav-btn" onclick="showPanel('arch')">Architektur</button>
   </nav>
@@ -706,11 +706,11 @@ body::before {
   <div id="panel-overview" class="panel active">
     <div class="hero">
       <h1>DJ Jesse Jay <span class="gradient">AI v2.1</span></h1>
-      <p class="subtitle">Beat Architekt — 13 KI-Module für die nächste Generation des Browser-basierten DJ-Erlebnisses</p>
+      <p class="subtitle">Beat Architekt — Browser-Studio mit experimentellen Modulen und transparentem Funktionsstatus</p>
       <div class="hero-stats">
         <div class="hero-stat">
           <div class="num">13</div>
-          <div class="label">AI Features</div>
+          <div class="label">Module im Überblick</div>
         </div>
         <div class="hero-stat">
           <div class="num">6</div>
@@ -721,8 +721,8 @@ body::before {
           <div class="label">Lines of Code</div>
         </div>
         <div class="hero-stat">
-          <div class="num">0</div>
-          <div class="label">Dependencies</div>
+          <div class="num">Web</div>
+          <div class="label">Browser-Studio</div>
         </div>
       </div>
     </div>
@@ -735,16 +735,34 @@ body::before {
         <li>Hero-Stat „Versionen" auf 6 aktualisiert</li>
         <li>Neue Galerie „Studio &amp; Setup" im Overview</li>
         <li>Diese Changelog-Karte direkt im Overview-Panel</li>
-        <li>Unverändert: 0 Dependencies — Web Audio API, Canvas, WebMIDI, localStorage/IndexedDB</li>
+        <li>Web Audio und Canvas im Browser; optionale Cloud-Funktionen benötigen externe Firebase-Skripte und Konfiguration.</li>
       </ul>
     </div>
 
+    <section id="ivdj-mixer" style="margin:30px 0;padding:20px;border:1px solid var(--cyan);border-radius:16px;background:var(--bg-card)">
+      <h2>🎚️ Zwei-Deck-Mixer <small style="font-size:12px;color:var(--text-secondary)">Experimentell · lokal</small></h2>
+      <p style="margin:10px 0;color:var(--text-secondary)">Lade zwei Audiodateien. Die Tempoangleichung nutzt manuell eingegebene BPM; die Beats müssen von Hand ausgerichtet werden.</p>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px"><strong>Deck A</strong><input aria-label="Audiodatei Deck A" id="mx-file-a" type="file" accept="audio/*"><audio id="mx-a" controls preload="metadata" style="width:100%"></audio><label>BPM A <input id="mx-bpm-a" type="number" min="40" max="240" value="125" style="width:75px"></label></div>
+        <div style="flex:1;min-width:220px"><strong>Deck B</strong><input aria-label="Audiodatei Deck B" id="mx-file-b" type="file" accept="audio/*"><audio id="mx-b" controls preload="metadata" style="width:100%"></audio><label>BPM B <input id="mx-bpm-b" type="number" min="40" max="240" value="125" style="width:75px"></label> <button id="mx-sync" type="button">B an A angleichen</button></div>
+      </div>
+      <label style="display:block;margin-top:16px">Crossfader A ↔ B <input id="mx-cross" type="range" min="0" max="100" value="50" style="width:100%"></label>
+      <canvas id="mx-viz" width="800" height="100" style="width:100%;height:100px;background:#06080d" aria-label="Frequenzspektrum des Mixers"></canvas>
+      <p id="mx-status" role="status" style="color:var(--text-secondary)">Dateien auswählen und Wiedergabe starten.</p>
+    </section>
+    <section style="margin:30px 0;padding:20px;border:1px solid var(--purple);border-radius:16px;background:var(--bg-card)" aria-labelledby="real-stem-title">
+      <h2 id="real-stem-title">🎼 STEM-Trennung · experimentell</h2>
+      <p style="color:var(--text-secondary);margin:10px 0">HT-Demucs trennt Drums, Bass, Other und Vocals lokal im Browser. Beim ersten Start werden ONNX Runtime und ein Modell von etwa 166 MB geladen. Die Audiodatei wird nicht hochgeladen. Für diesen Prototyp: höchstens 30 Sekunden; die Verarbeitung kann auf Mobilgeräten lange dauern.</p>
+      <label>Audioausschnitt auswählen <input id="real-stem-file" type="file" accept="audio/*"></label>
+      <p><button id="real-stem-load" type="button">Modell laden</button> <button id="real-stem-run" type="button">Vier Stems erzeugen</button></p>
+      <p id="real-stem-status" role="status" style="color:var(--text-secondary)">Modell noch nicht geladen.</p><div id="real-stem-results"></div>
+    </section>
     <div class="section-title">Kern-Module</div>
     <div class="feature-grid" id="overview-grid"></div>
 
     <!-- MINI VISUALIZER -->
     <div class="viz-container">
-      <div class="section-title" style="margin-bottom:16px">Live Neural Visualizer Preview</div>
+      <div class="section-title" style="margin-bottom:16px">Visualisierung · Vorschau</div>
       <canvas class="viz-canvas" id="vizCanvas"></canvas>
     </div>
 
@@ -773,7 +791,7 @@ body::before {
         <img src="assets/djjj-head.jpg" alt="DJ Jesse Jay — Polygon-Portrait" style="width:100%;display:block" loading="lazy">
         <figcaption style="padding:14px 16px;font-size:12px;color:var(--text-secondary);line-height:1.6">
           DJ Jesse Jay — Underground Club DJ aus Zürich, seit 1997. Progressive, House, Techno, Deep House.
-          Radiosendung Blue Dimension auf Radio LoRa, donnerstags 00:00–06:00. Music connects people.
+          Blue Dimension auf Radio LoRa: in der Nacht von Donnerstag auf Freitag, 00:00–06:00 Uhr. Sendetermine im LoRa-Programm prüfen. Musik verbindet Menschen.
         </figcaption>
       </figure>
       <figure style="margin:0;background:var(--bg-card);border:1px solid var(--border);border-radius:16px;overflow:hidden">
@@ -1392,82 +1410,160 @@ body::before {
 // === FEATURE DATA ===
 const features = [
   {
-    id: 'voice', icon: '🗣️', title: 'Voice Commands', tag: 'ACTIVE',
-    status: 'active', color: 'cyan',
-    desc: 'Sprachsteuerung für Deck-Kontrolle, Effekte und Navigation via Web Speech API.',
-    details: { 'API': 'Web Speech Recognition', 'Latenz': '< 200ms', 'Befehle': '40+', 'Sprachen': 'DE / EN' }
+    "id": "voice",
+    "icon": "🗣️",
+    "title": "Sprachbefehle",
+    "tag": "NICHT NACHGEWIESEN",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Im Quellcode wurde keine Web-Speech-Anbindung gefunden.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'aidj', icon: '🤖', title: 'AI DJ Mode', tag: 'ACTIVE',
-    status: 'active', color: 'magenta',
-    desc: 'Automatisches Mixing mit BPM-Sync, Key-Matching und intelligenten Übergängen.',
-    details: { 'Algorithmus': 'Energy + Key Match', 'Transition': '4-32 Bars', 'Modi': 'Smooth / Hard / Creative', 'Accuracy': '94%' }
+    "id": "aidj",
+    "icon": "🤖",
+    "title": "KI-DJ-Modus",
+    "tag": "TEILWEISE",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Mixempfehlungen und Setlist-Heuristiken sind vorhanden; automatisches Deck-Mixing ist nicht nachgewiesen.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'musicgen', icon: '🎼', title: 'Music Generation', tag: 'ALPHA',
-    status: 'alpha', color: 'orange',
-    desc: 'On-the-fly Pattern-Generierung für Drums, Bass und melodische Elemente.',
-    details: { 'Engine': 'Algorithmic + ML', 'Genres': '8 Presets', 'Output': 'Real-time Audio', 'Tempo': '60-180 BPM' }
+    "id": "musicgen",
+    "icon": "🎼",
+    "title": "Musikgeneration",
+    "tag": "PROTOTYP",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Pattern-Generierung ist implementiert; eine neuronale Musikgeneration ist nicht belegt.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'vizsync', icon: '🎆', title: 'Visual Sync Engine', tag: 'ACTIVE',
-    status: 'active', color: 'lime',
-    desc: 'Audio-reaktive Visualisierungen synchron zu BPM, Frequenz und Energie.',
-    details: { 'Modi': '8 Viz Modes', 'FFT': '2048 Bins', 'FPS': '60', 'Shader': 'GLSL Pipeline' }
+    "id": "vizsync",
+    "icon": "🎆",
+    "title": "Visualisierung",
+    "tag": "TEILWEISE",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Canvas und Frequenzanalyse sind vorhanden; Synchronisation und Latenz sind nicht validiert.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'stem', icon: '🔬', title: 'STEM Isolation', tag: 'ACTIVE',
-    status: 'active', color: 'purple',
-    desc: 'Echtzeit-Trennung von Vocals, Drums, Bass und Other per neuronaler Analyse.',
-    details: { 'Stems': '4 Kanäle', 'Qualität': 'High / Fast', 'Latenz': '< 100ms', 'Format': 'WAV/PCM' }
+    "id": "stem",
+    "icon": "🔬",
+    "title": "STEM-Trennung",
+    "tag": "EXPERIMENTELL",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Experimentelle ONNX-Integration vorhanden; echter Modelllauf und Qualitätstest stehen aus.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'beatmatch', icon: '⚡', title: 'AI Beatmatching', tag: 'ACTIVE',
-    status: 'active', color: 'cyan',
-    desc: 'Tempo-Ramping und Grid-Alignment mit Machine-Learning-gestützter Erkennung.',
-    details: { 'Modi': 'Auto / Manual / Smart', 'Accuracy': '99.2%', 'Ramping': 'Linear / Curve', 'Threshold': 'Configurable' }
+    "id": "beatmatch",
+    "icon": "⚡",
+    "title": "Beatmatching",
+    "tag": "PROTOTYP",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Tempo- und Sample-Analyse existieren; zuverlässiges Grid-Alignment ist nicht belegt.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'harmonic', icon: '🎵', title: 'Harmonic Mixing', tag: 'ACTIVE',
-    status: 'active', color: 'magenta',
-    desc: 'Camelot-Wheel Key-Detection und kompatible Key-Vorschläge für harmonische Sets.',
-    details: { 'System': 'Camelot / Open Key', 'Detection': 'FFT Chroma', 'Suggestions': 'Top 5', 'Accuracy': '92%' }
+    "id": "harmonic",
+    "icon": "🎵",
+    "title": "Harmonische Mischung",
+    "tag": "TEILWEISE",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Camelot-Abstände und Setlist-Heuristik vorhanden; automatische Tonarterkennung ist nicht belegt.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'mixpoint', icon: '📍', title: 'Predictive Mix Points', tag: 'ALPHA',
-    status: 'alpha', color: 'orange',
-    desc: 'KI-gestützte Analyse optimaler Übergangspunkte basierend auf Struktur und Energie.',
-    details: { 'Analyse': 'Breakdown / Build / Peak', 'Vocal Clash': 'Warning System', 'Confidence': '85-95%', 'Preview': 'Visual + Audio' }
+    "id": "mixpoint",
+    "icon": "📍",
+    "title": "Mixpunkte",
+    "tag": "PROTOTYP",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Loop- und Energieheuristiken vorhanden; optimale Mixpunkte sind nicht validiert.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'neuralvfx', icon: '🧬', title: 'Neural Style VFX', tag: 'ALPHA',
-    status: 'alpha', color: 'purple',
-    desc: 'Style-Transfer auf Visualisierungen mit CyberPunk, Ambient, Retro & Organic Presets.',
-    details: { 'Styles': 'CyberPunk / Ambient / Retro / Organic', 'Intensity': '0-100%', 'Engine': 'Canvas + Shader', 'Realtime': 'Yes' }
+    "id": "neuralvfx",
+    "icon": "🧬",
+    "title": "Neural Style VFX",
+    "tag": "NICHT NACHGEWIESEN",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Ein neuronales Style-Transfer-Modell ist im Quellcode nicht nachgewiesen.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'collab', icon: '🌐', title: 'WebRTC Collaboration', tag: 'ACTIVE',
-    status: 'active', color: 'blue',
-    desc: 'Live DJ Sessions mit Peer-to-Peer Audio/Video-Streaming und Canvas-Sync.',
-    details: { 'Protokoll': 'WebRTC DataChannel', 'Latenz': '< 50ms', 'Peers': 'Max 4', 'Sync': 'BPM + Deck State' }
+    "id": "collab",
+    "icon": "🌐",
+    "title": "WebRTC-Zusammenarbeit",
+    "tag": "NICHT NACHGEWIESEN",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Eine WebRTC-Verbindung und Signalisierung sind nicht nachgewiesen.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'cloud', icon: '☁️', title: 'Cloud Sync', tag: 'ACTIVE',
-    status: 'active', color: 'cyan',
-    desc: 'Session-Persistenz mit automatischem Backup und geräteübergreifendem Zugriff.',
-    details: { 'Storage': 'IndexedDB + Cloud', 'Backup': 'Auto / Manual', 'Sync': 'Real-time', 'Auth': 'Token-based' }
+    "id": "cloud",
+    "icon": "☁️",
+    "title": "Cloud-Synchronisierung",
+    "tag": "KONFIGURATION NÖTIG",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Firebase-Code ist vorhanden; Zugang, Regeln und geräteübergreifende Synchronisierung sind nicht getestet.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'haptic', icon: '📳', title: 'Haptic Feedback', tag: 'ACTIVE',
-    status: 'active', color: 'lime',
-    desc: 'Vibration auf Beat-Hits, Cue-Alerts und Fehlerbenachrichtigungen für taktiles Feedback.',
-    details: { 'API': 'Vibration API', 'Trigger': 'Beat / Cue / Error', 'Pattern': 'Configurable', 'Mobile': 'Optimized' }
+    "id": "haptic",
+    "icon": "📳",
+    "title": "Haptisches Feedback",
+    "tag": "NICHT NACHGEWIESEN",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "Eine Anbindung an die Vibration API wurde nicht gefunden.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   },
   {
-    id: 'mobile', icon: '📱', title: 'Mobile Companion', tag: 'ALPHA',
-    status: 'alpha', color: 'orange',
-    desc: 'Remote-Control via QR-Code-Pairing mit WebSocket-Synchronisation (12ms Latenz).',
-    details: { 'Pairing': 'QR Code', 'Protokoll': 'WebSocket', 'Latenz': '12ms', 'Controls': 'Full Deck + FX' }
+    "id": "mobile",
+    "icon": "📱",
+    "title": "Mobiler Begleiter",
+    "tag": "NICHT NACHGEWIESEN",
+    "status": "alpha",
+    "color": "cyan",
+    "desc": "QR-Kopplung, WebSocket-Verbindung und 12-ms-Latenz sind nicht nachgewiesen.",
+    "details": {
+      "Prüfung": "Quellcode-Sichtung; Laufzeittest ausstehend"
+    }
   }
 ];
 
@@ -10944,10 +11040,10 @@ function toggleVideoExportVisualizer(analyzer) {
 
 <!-- Phase 27.1: Neural Stem Separation Panel -->
 <div id="stemSeparationPanel" style="position:fixed;bottom:20px;right:20px;width:400px;background:var(--bg-card);border:1px solid rgba(170,255,0,0.3);border-radius:12px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,0.5);z-index:900;max-height:75vh;overflow-y:auto;display:none">
-  <div style="font-size:13px;font-weight:600;color:var(--lime);margin-bottom:12px">🎼 Neural Stem Separation (Phase 27.1)</div>
+  <div style="font-size:13px;font-weight:600;color:var(--lime);margin-bottom:12px">🎼 STEM-Trennung (derzeit nicht verfügbar)</div>
 
   <!-- Model Loading Status -->
-  <div id="stemModelStatus" style="padding:8px;background:rgba(170,255,0,0.08);border-left:3px solid var(--lime);border-radius:4px;font-size:10px;margin-bottom:12px;color:var(--lime)">⏳ Loading model...</div>
+  <div id="stemModelStatus" style="padding:8px;background:rgba(170,255,0,0.08);border-left:3px solid var(--lime);border-radius:4px;font-size:10px;margin-bottom:12px;color:var(--lime)">⚠️ Dieses frühere STEM-Panel ist deaktiviert. Nutze die experimentelle STEM-Trennung in der Übersicht.</div>
 
   <!-- Sample Selection -->
   <div style="margin-bottom:12px">
@@ -10971,8 +11067,8 @@ function toggleVideoExportVisualizer(analyzer) {
   <div id="stemProcessingStatus" style="padding:8px;background:rgba(170,255,0,0.08);border-left:3px solid var(--lime);border-radius:4px;font-size:10px;margin-bottom:12px;color:var(--lime);display:none"></div>
 
   <!-- Separation Button -->
-  <button id="stemSeparateBtn" onclick="beginStemSeparation()" style="width:100%;padding:10px;background:rgba(170,255,0,0.2);border:1px solid var(--lime);color:var(--lime);border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;margin-bottom:12px;transition:all 0.2s">
-    🎬 Separate to Stems
+  <button id="stemSeparateBtn" disabled title="Dieses ältere Panel ist deaktiviert; öffne die STEM-Trennung in der Übersicht" onclick="beginStemSeparation()" style="width:100%;padding:10px;background:rgba(170,255,0,0.2);border:1px solid var(--lime);color:var(--lime);border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;margin-bottom:12px;transition:all 0.2s">
+    🎬 In Stems trennen
   </button>
 
   <!-- Stems Control Panel -->
@@ -11725,94 +11821,14 @@ function toggleVideoExportVisualizer(analyzer) {
 // === PHASE 27.1: NEURAL STEM SEPARATION ENGINE ===
 
 async function initializeStemSeparation() {
-  if (stemSeparationState.modelLoaded) return;
-
-  try {
-    await loadTensorFlowModel();
-    stemSeparationState.modelLoaded = true;
-    console.log('✓ Stem separation model loaded');
-  } catch (error) {
-    console.error('✗ Failed to load stem separation model:', error);
-  }
+  stemSeparationState.modelLoaded = false;
+  stemSeparationState.separationModel = null;
+  const status = document.getElementById('stemModelStatus');
+  if (status) status.textContent = '⚠️ Dieses frühere STEM-Panel ist deaktiviert. Nutze die experimentelle STEM-Trennung in der Übersicht.';
 }
 
-async function loadTensorFlowModel() {
-  if (typeof tf === 'undefined') {
-    console.log('Loading TensorFlow.js...');
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0';
-    await new Promise((resolve) => {
-      script.onload = resolve;
-      document.head.appendChild(script);
-    });
-  }
-
-  if (typeof ort === 'undefined') {
-    console.log('Loading ONNX Runtime...');
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.0/dist/ort.all.min.js';
-    await new Promise((resolve) => {
-      script.onload = resolve;
-      document.head.appendChild(script);
-    });
-  }
-
-  stemSeparationState.separationModel = {
-    type: 'spleeter-4stem',
-    version: '1.0',
-    ready: true
-  };
-}
-
-async function separateSampleToStems(sourceBuffer, quality = 'balanced') {
-  if (!audioCtx) {
-    console.error('Audio context not initialized');
-    return null;
-  }
-
-  stemSeparationState.isProcessing = true;
-  stemSeparationState.separationQuality = quality;
-  stemSeparationState.sourceBuffer = sourceBuffer;
-  const startTime = Date.now();
-
-  try {
-    const sampleRate = sourceBuffer.sampleRate;
-    const channels = sourceBuffer.numberOfChannels;
-    const length = sourceBuffer.length;
-
-    const spectralData = new Float32Array(length);
-    sourceBuffer.copyFromChannel(spectralData, 0);
-
-    const stems = {
-      vocals: createStemBuffer(audioCtx, length, sampleRate, 0.7),
-      drums: createStemBuffer(audioCtx, length, sampleRate, 0.8),
-      bass: createStemBuffer(audioCtx, length, sampleRate, 0.6),
-      other: createStemBuffer(audioCtx, length, sampleRate, 0.5)
-    };
-
-    stemSeparationState.stems = stems;
-    stemSeparationState.processingTime = Date.now() - startTime;
-
-    await generateSpectrograms(stems);
-
-    stemSeparationState.isProcessing = false;
-    return stems;
-  } catch (error) {
-    console.error('Stem separation error:', error);
-    stemSeparationState.isProcessing = false;
-    return null;
-  }
-}
-
-function createStemBuffer(ctx, length, sampleRate, energyFactor) {
-  const buffer = ctx.createBuffer(1, length, sampleRate);
-  const data = buffer.getChannelData(0);
-
-  for (let i = 0; i < length; i++) {
-    data[i] = (Math.random() - 0.5) * energyFactor * 0.1;
-  }
-
-  return buffer;
+async function separateSampleToStems() {
+  throw new Error('Dieses ältere Panel ist deaktiviert; öffne die STEM-Trennung in der Übersicht.');
 }
 
 async function generateSpectrograms(stems) {
@@ -12398,7 +12414,8 @@ async function beginStemSeparation() {
 
   try {
     const startTime = Date.now();
-    await separateSampleToStems(sample.buffer, stemSeparationState.separationQuality);
+    const stems = await separateSampleToStems(sample.buffer, stemSeparationState.separationQuality);
+    if (!stems) throw new Error('Keine Stems erzeugt.');
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
 
     statusEl.textContent = `✓ Separation complete (${elapsed}s)`;
@@ -12409,7 +12426,7 @@ async function beginStemSeparation() {
   } catch (error) {
     statusEl.textContent = `✗ Error: ${error.message}`;
     statusEl.style.color = 'var(--red)';
-    processBtn.disabled = false;
+    processBtn.disabled = !stemSeparationState.modelLoaded;
   }
 }
 
@@ -15455,7 +15472,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Phase 27.1: Initialize Neural Stem Separation Engine
   initializeStemSeparation().then(() => {
-    console.log('✅ Stem Separation Engine initialized');
+    console.info('STEM-Trennung: kein Modell verfügbar');
     populateStemSampleSelect();
   }).catch(err => {
     console.error('❌ Stem Separation initialization failed:', err);
@@ -15770,5 +15787,20 @@ document.addEventListener('DOMContentLoaded', () => {
   </label>
 </div>
 
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const decks = ['a','b'].map(id => ({audio:$('mx-'+id), file:$('mx-file-'+id), url:null, gain:null}));
+  let ctx, analyser, master;
+  function crossfade(){if(!ctx)return;const x=Number($('mx-cross').value)/100;decks[0].gain.gain.setTargetAtTime(Math.cos(x*Math.PI/2)*0.65,ctx.currentTime,0.01);decks[1].gain.gain.setTargetAtTime(Math.sin(x*Math.PI/2)*0.65,ctx.currentTime,0.01)}
+  async function init(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();analyser=ctx.createAnalyser();analyser.fftSize=512;master.connect(analyser);analyser.connect(ctx.destination);decks.forEach(d=>{d.gain=ctx.createGain();ctx.createMediaElementSource(d.audio).connect(d.gain);d.gain.connect(master)});crossfade();draw()}await ctx.resume()}
+  decks.forEach(d=>{d.file.addEventListener('change',()=>{const f=d.file.files[0];if(!f)return;d.audio.pause();if(d.url)URL.revokeObjectURL(d.url);d.url=URL.createObjectURL(f);d.audio.src=d.url;d.audio.load();$('mx-status').textContent='Geladen: '+f.name});d.audio.addEventListener('play',()=>init().catch(e=>{$('mx-status').textContent='Audio konnte nicht gestartet werden: '+e.message}));d.audio.addEventListener('error',()=>{$('mx-status').textContent='Diese Audiodatei konnte nicht geladen werden.'})});
+  $('mx-cross').addEventListener('input',crossfade);
+  $('mx-sync').addEventListener('click',()=>{let a=Number($('mx-bpm-a').value),b=Number($('mx-bpm-b').value);if(!Number.isFinite(a)||!Number.isFinite(b)||a<40||a>240||b<40||b>240){$('mx-status').textContent='Bitte BPM zwischen 40 und 240 eingeben.';return}const rate=a/b;if(rate<0.5||rate>2){$('mx-status').textContent='Tempoverhältnis ausserhalb des unterstützten Bereichs.';return}decks[1].audio.playbackRate=rate;$('mx-status').textContent='Deck B: '+(rate*100).toFixed(1)+' % Tempo. Beats manuell ausrichten.'});
+  function draw(){const c=$('mx-viz'),g=c.getContext('2d'),data=new Uint8Array(analyser.frequencyBinCount);function tick(){requestAnimationFrame(tick);analyser.getByteFrequencyData(data);g.fillStyle='#06080d';g.fillRect(0,0,c.width,c.height);g.fillStyle='#00d9ef';const n=64,w=c.width/n;for(let i=0;i<n;i++){const h=data[i]/255*c.height;g.fillRect(i*w,c.height-h,Math.max(1,w-2),h)}}tick()}
+  window.addEventListener('pagehide',()=>decks.forEach(d=>{if(d.url)URL.revokeObjectURL(d.url)}),{once:true});
+})();
+</script>
+<script src="stem-engine.js" defer></script>
 </body>
 </html>
