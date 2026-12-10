@@ -1,0 +1,14 @@
+{
+  "name": "ivdj-v6-security-tests",
+  "private": true,
+  "type": "module",
+  "description": "Phase 46 (Issue #18): statische Pruefung der HTML-Senken in ivdj-v6",
+  "license": "MIT",
+  "scripts": {
+    "check": "node check-html-sinks.mjs"
+  },
+  "devDependencies": {
+    "acorn": "8.14.0",
+    "acorn-walk": "8.3.4"
+  }
+}

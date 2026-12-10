@@ -3,10 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Phase 46 (Issue #18): Content Security Policy. GitHub Pages setzt keine Header, daher als Meta-Tag.
+     'unsafe-inline' bleibt noetig, solange Inline-Skripte und on*-Handler existieren (Folgeschritt).
+     Fremdziele nur fuer Funktionen, die erst auf Nutzeraktion laden: Firebase (48), Anthropic (bis 49), ONNX/Modell (52), Encoder. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>iVDJ v6 — DJ Jesse Jay Beat Architekt</title>
 <link rel="icon" type="image/png" href="assets/djjj-favicon.png">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Outfit:wght@300;400;600;800;900&display=swap');
+/* Phase 46: Schriften lokal (SIL OFL 1.1, assets/fonts/OFL-*.txt), kein Abruf bei Google beim Start */
+@font-face { font-family: 'Outfit'; font-style: normal; font-display: swap; font-weight: 100 900; src: url('assets/fonts/outfit-latin-ext-wght-normal.woff2') format('woff2-variations'), url('assets/fonts/outfit-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: ; }
+@font-face { font-family: 'Outfit'; font-style: normal; font-display: swap; font-weight: 100 900; src: url('assets/fonts/outfit-latin-wght-normal.woff2') format('woff2-variations'), url('assets/fonts/outfit-latin-wght-normal.woff2') format('woff2'); unicode-range: ; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-display: swap; font-weight: 100 900; src: url('assets/fonts/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2-variations'), url('assets/fonts/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: ; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-display: swap; font-weight: 100 900; src: url('assets/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations'), url('assets/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); unicode-range: ; }
 
 :root {
   --bg-primary: #06080d;
@@ -621,9 +629,7 @@ body::before {
 }
 </style>
 <!-- === PHASE 7: CLOUD SYNC (Firebase) === -->
-<script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<!-- Phase 46: Firebase-SDK wird erst geladen, wenn Cloud Sync konfiguriert ist (loadFirebaseSDK) -->
 
 <!-- Toggle Video Export Panel Button -->
 <style>
@@ -1407,6 +1413,63 @@ body::before {
 </main>
 
 <script>
+// === PHASE 46: SICHERE HTML-AUSGABE (Issue #18) ===
+// Jede HTML-Vorlage, die per innerHTML gesetzt wird, ist mit safeHTML getaggt.
+// Eingesetzte Werte werden fuer ihren Kontext maskiert:
+//   Text und Attribute  -> HTML-Entities (Standard)
+//   on*-Handler in '...' -> safeJSString, sonst safeJSLiteral
+//   href/src            -> safeURL
+// Nur Werte, die selbst safeHTML/safeJoin sind, werden unveraendert eingesetzt.
+class SafeHTML {
+  constructor(markup) { this.markup = markup; }
+  toString() { return this.markup; }
+}
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"'`]/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;'
+  })[ch]);
+}
+function renderHTMLValue(value) {
+  if (value instanceof SafeHTML) return value.markup;
+  if (value === null || value === undefined || value === false) return '';
+  if (Array.isArray(value)) return value.map(renderHTMLValue).join('');
+  return escapeHTML(value);
+}
+function safeHTML(strings, ...values) {
+  let out = strings[0];
+  for (let i = 0; i < values.length; i++) out += renderHTMLValue(values[i]) + strings[i + 1];
+  return new SafeHTML(out);
+}
+function safeJoin(items, separator = ',') {
+  return new SafeHTML(Array.from(items, renderHTMLValue).join(escapeHTML(separator)));
+}
+function jsEscapeForAttribute(text) {
+  // JSON-Escapes plus \\uXXXX fuer alles, was einen Attributwert oder ein Skript beenden kann
+  return text.replace(/[\\'"`<>&\u2028\u2029\n\r]/g, ch => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+function safeJSString(value) {
+  return new SafeHTML(escapeHTML(jsEscapeForAttribute(String(value ?? ''))));
+}
+function safeJSLiteral(value) {
+  if (typeof value === 'number') return new SafeHTML(Number.isFinite(value) ? String(value) : 'null');
+  if (typeof value === 'boolean' || value === null) return new SafeHTML(String(value));
+  // JSON.stringify maskiert bereits \\ und " in Zeichenketten; zusaetzlich alles, was HTML beenden kann
+  const json = JSON.stringify(value === undefined ? null : value)
+    .replace(/[<>&\u2028\u2029]/g, ch => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
+  return new SafeHTML(escapeHTML(json));
+}
+// XML-Dateien (Export): jeder eingesetzte Wert wird XML-maskiert; Ergebnis ist ein String
+function xmlFile(strings, ...values) {
+  let out = strings[0];
+  for (let i = 0; i < values.length; i++) out += escapeHTML(values[i] ?? '') + strings[i + 1];
+  return out;
+}
+function safeURL(value) {
+  const url = String(value ?? '').trim();
+  const ok = /^(https?:|blob:|data:(image|audio|video)\/|\/|\.{0,2}\/|#|[^:]*$)/i.test(url);
+  return new SafeHTML(ok ? escapeHTML(url) : '#');
+}
+
 // === FEATURE DATA ===
 const features = [
   {
@@ -1576,7 +1639,7 @@ function renderFeatureGrid(containerId, compact = false) {
     card.className = 'feature-card';
     card.style.setProperty('--accent-color', `var(--${f.color})`);
     card.style.animationDelay = `${i * 0.04}s`;
-    card.innerHTML = `
+    card.innerHTML = safeHTML`
       <div class="card-header">
         <div class="card-icon" style="background:rgba(var(--${f.color}-rgb, 0,240,255),0.08)">${f.icon}</div>
         <div>
@@ -1585,13 +1648,13 @@ function renderFeatureGrid(containerId, compact = false) {
         </div>
       </div>
       <div class="card-desc">${f.desc}</div>
-      ${!compact ? `<div class="card-detail">
+      ${!compact ? safeHTML`<div class="card-detail">
         <div class="card-detail-grid">
-          ${Object.entries(f.details).map(([k,v]) => `
+          ${safeJoin(Object.entries(f.details).map(([k,v]) => safeHTML`
             <div class="detail-item">
               <div class="di-label">${k}</div>
               <div class="di-value">${v}</div>
-            </div>`).join('')}
+            </div>`), '')}
         </div>
       </div>` : ''}
     `;
@@ -2250,7 +2313,7 @@ function updateActiveRoutesDisplay() {
   // Build route display items
   let html = '';
   for (const route of routes) {
-    html += `
+    html += safeHTML`
       <div style="display:flex;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.1);justify-content:space-between">
         <div style="flex:1;color:#fff">
           <span style="color:#00ffc8">${route.from}</span>
@@ -2258,7 +2321,7 @@ function updateActiveRoutesDisplay() {
           <span style="color:#00ffc8">${route.to}</span>
           <span style="color:#aaff00;margin-left:8px">${(route.level * 100).toFixed(0)}%</span>
         </div>
-        <button onclick="deleteSendRoute('${route.from}', '${route.to}'); return false;"
+        <button onclick="deleteSendRoute('${safeJSString(route.from)}', '${safeJSString(route.to)}'); return false;"
           style="background:#ff3355;color:#fff;border:none;padding:3px 6px;border-radius:3px;cursor:pointer;font-size:11px;margin-left:8px">
           Remove
         </button>
@@ -4180,7 +4243,7 @@ function renderGrid(forceFullRender = false) {
     const beatInterval = STEPS <= 8 ? 2 : (STEPS <= 12 ? 3 : 4);
     for (let s = 0; s < STEPS; s++) {
       const isBeat = s % beatInterval === 0;
-      stepNums.innerHTML += `<div class="ba-step-num ${isBeat ? 'beat' : ''}">${s + 1}</div>`;
+      stepNums.innerHTML += safeHTML`<div class="ba-step-num ${isBeat ? 'beat' : ''}">${s + 1}</div>`;
     }
   }
   renderState.dirtySteps.clear();
@@ -5286,15 +5349,15 @@ function updateSnapshotList() {
     return;
   }
 
-  list.innerHTML = aiMixing.mixSnapshots.map((snap, idx) => `
+  list.innerHTML = aiMixing.mixSnapshots.map((snap, idx) => safeHTML`
     <div style="padding:6px;background:${aiMixing.currentSnapshotIndex === idx ? 'rgba(0,240,255,0.15)' : 'var(--bg-primary)'};border-radius:4px;border-left:2px solid ${aiMixing.currentSnapshotIndex === idx ? 'var(--cyan)' : 'var(--border)'};display:flex;justify-content:space-between;align-items:center">
       <div style="flex:1">
         <div style="font-size:9px;font-weight:600;color:var(--text-primary)">${snap.label}</div>
         <div style="font-size:8px;color:var(--text-secondary)">${new Date(snap.timestamp).toLocaleTimeString()}</div>
       </div>
       <div style="display:flex;gap:4px">
-        <button onclick="restoreMixSnapshot(${idx})" style="font-size:8px;padding:3px 6px;background:rgba(0,240,255,0.1);border:1px solid rgba(0,240,255,0.3);color:var(--cyan);border-radius:2px;cursor:pointer">Load</button>
-        <button onclick="deleteSnapshotAt(${idx})" style="font-size:8px;padding:3px 6px;background:rgba(255,51,85,0.1);border:1px solid rgba(255,51,85,0.3);color:var(--red);border-radius:2px;cursor:pointer">✕</button>
+        <button onclick="restoreMixSnapshot(${safeJSLiteral(idx)})" style="font-size:8px;padding:3px 6px;background:rgba(0,240,255,0.1);border:1px solid rgba(0,240,255,0.3);color:var(--cyan);border-radius:2px;cursor:pointer">Load</button>
+        <button onclick="deleteSnapshotAt(${safeJSLiteral(idx)})" style="font-size:8px;padding:3px 6px;background:rgba(255,51,85,0.1);border:1px solid rgba(255,51,85,0.3);color:var(--red);border-radius:2px;cursor:pointer">✕</button>
       </div>
     </div>
   `).join('');
@@ -5359,10 +5422,10 @@ function updateAIMixingDisplay() {
     if (aiMixing.recommendations.length === 0) {
       recList.innerHTML = '<div style="color:var(--text-secondary);font-style:italic">Mix looks good!</div>';
     } else {
-      recList.innerHTML = aiMixing.recommendations.map((rec, idx) => `
+      recList.innerHTML = aiMixing.recommendations.map((rec, idx) => safeHTML`
         <div style="padding:6px;background:var(--bg-primary);border-radius:4px;border-left:2px solid ${rec.priority === 'high' ? '#ff3355' : '#ffcc00'}">
           <div style="color:var(--text-primary);font-size:9px;margin-bottom:2px">${rec.message}</div>
-          <button onclick="applyRecommendation(${JSON.stringify(rec).replace(/"/g, '&quot;')})" style="font-size:8px;padding:3px 6px;background:rgba(0,240,255,0.1);border:1px solid rgba(0,240,255,0.3);color:var(--cyan);border-radius:3px;cursor:pointer;width:100%">Apply</button>
+          <button onclick="applyRecommendation(${safeJSLiteral(rec)})" style="font-size:8px;padding:3px 6px;background:rgba(0,240,255,0.1);border:1px solid rgba(0,240,255,0.3);color:var(--cyan);border-radius:3px;cursor:pointer;width:100%">Apply</button>
         </div>
       `).join('');
     }
@@ -5765,9 +5828,9 @@ function updateModulationRackUI() {
   for (const mod of currentPattern.modulationRack) {
     const div = document.createElement('div');
     div.style.cssText = 'padding:8px;background:rgba(170,255,0,0.05);border-radius:3px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center';
-    div.innerHTML = `
+    div.innerHTML = safeHTML`
       <span>${mod.source} → ${mod.target}<br><small>Depth: ${(mod.depth * 100).toFixed(0)}%</small></span>
-      <button onclick="removeModulation('${mod.id}')" style="background:rgba(255,51,85,0.2);border:none;color:var(--red);padding:2px 6px;border-radius:2px;cursor:pointer;font-size:9px">Remove</button>
+      <button onclick="removeModulation('${safeJSString(mod.id)}')" style="background:rgba(255,51,85,0.2);border:none;color:var(--red);padding:2px 6px;border-radius:2px;cursor:pointer;font-size:9px">Remove</button>
     `;
     list.appendChild(div);
   }
@@ -5831,11 +5894,11 @@ function initMacroControls() {
   panel.innerHTML = '';
   for (let i = 0; i < 8; i++) {
     const div = document.createElement('div');
-    div.innerHTML = `
+    div.innerHTML = safeHTML`
       <div style="text-align:center">
         <div style="font-size:10px;font-weight:600;margin-bottom:6px">Macro ${i + 1}</div>
         <input type="range" id="macro${i}" min="0" max="1" value="0" step="0.01"
-               oninput="setMacroValue(${i}, this.value)"
+               oninput="setMacroValue(${safeJSLiteral(i)}, this.value)"
                style="width:100%;cursor:pointer">
         <div style="font-size:9px;color:var(--text-secondary);margin-top:4px" id="macroValue${i}">0%</div>
       </div>
@@ -5933,9 +5996,9 @@ function updateRecordingsList() {
   for (const rec of currentPattern.recordings) {
     const div = document.createElement('div');
     div.style.cssText = 'padding:6px;background:rgba(255,51,85,0.05);border-radius:3px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center';
-    div.innerHTML = `
+    div.innerHTML = safeHTML`
       <span><strong>${rec.name}</strong><br><small>${rec.duration.toFixed(1)}s</small></span>
-      <button onclick="exportRecording('${rec.id}')" style="background:rgba(0,240,255,0.2);border:none;color:var(--cyan);padding:2px 6px;border-radius:2px;cursor:pointer;font-size:8px">Export</button>
+      <button onclick="exportRecording('${safeJSString(rec.id)}')" style="background:rgba(0,240,255,0.2);border:none;color:var(--cyan);padding:2px 6px;border-radius:2px;cursor:pointer;font-size:8px">Export</button>
     `;
     list.appendChild(div);
   }
@@ -6042,7 +6105,7 @@ function updatePatternQueueUI() {
 
   if (sequencerState.crossfade.active) {
     const totalBars = sequencerState.crossfade.duration;
-    html += `<div>📊 Crossfade in progress: ${totalBars} bars</div>`;
+    html += safeHTML`<div>📊 Crossfade in progress: ${totalBars} bars</div>`;
   }
 
   if (patternQueue.length > 0) {
@@ -6050,7 +6113,7 @@ function updatePatternQueueUI() {
     patternQueue.forEach((q, idx) => {
       const pattern = patternLibrary.find(p => p.id === q.id);
       if (pattern) {
-        html += `<div style="margin-left:8px;font-size:8px">→ ${pattern.name} (${q.durationBars}b)</div>`;
+        html += safeHTML`<div style="margin-left:8px;font-size:8px">→ ${pattern.name} (${q.durationBars}b)</div>`;
       }
     });
   } else {
@@ -7151,7 +7214,7 @@ function renderSampleLibrary() {
   const container = document.getElementById('sampleLibrary');
   if (!container) return;
 
-  container.innerHTML = sampleLibrary.map(sample => `
+  container.innerHTML = sampleLibrary.map(sample => safeHTML`
     <div style="padding:8px;border:1px solid var(--border);border-radius:4px;margin:4px 0;background:var(--bg-card)">
       <div style="font-weight:600;color:var(--cyan)">${sample.name}</div>
       <div style="font-size:11px;color:var(--text-secondary)">
@@ -7275,22 +7338,22 @@ function showLoopSuggestionModal(sampleId) {
     border-radius:12px;padding:20px;min-width:500px;box-shadow:0 0 50px rgba(170,255,0,0.3)
   `;
 
-  modal.innerHTML = `
+  modal.innerHTML = safeHTML`
     <div style="color:var(--lime);font-size:14px;font-weight:600;margin-bottom:12px">🎯 Loop Region Suggestions</div>
     <div style="font-size:11px;color:var(--text-secondary);margin-bottom:12px">
       BPM: ${sample.detectedBPM?.toFixed(1) || '—'} (${(sample.confidence * 100).toFixed(0)}%) | Duration: ${sample.duration?.toFixed(2) || '—'}s
     </div>
     <div style="max-height:300px;overflow-y:auto;margin-bottom:12px">
-      ${suggestions.slice(0, 6).map((loop, i) => `
-        <div style="padding:8px;background:rgba(170,255,0,0.05);border:1px solid var(--border);border-radius:4px;margin:4px 0;cursor:pointer" onclick="applyLoop('${sampleId}', ${i})">
+      ${safeJoin(suggestions.slice(0, 6).map((loop, i) => safeHTML`
+        <div style="padding:8px;background:rgba(170,255,0,0.05);border:1px solid var(--border);border-radius:4px;margin:4px 0;cursor:pointer" onclick="applyLoop('${safeJSString(sampleId)}', ${safeJSLiteral(i)})">
           <div style="color:var(--lime);font-weight:600">${loop.bars}-Bar Loop</div>
           <div style="font-size:10px;color:var(--text-secondary)">
             Confidence: ${'█'.repeat(Math.round(loop.confidence * 10))} ${(loop.confidence * 100).toFixed(0)}%
           </div>
           <div style="font-size:9px;color:var(--text-dim)">${loop.reasoning}</div>
-          <button onclick="previewLoop('${sampleId}', ${i}); event.stopPropagation()" style="margin-top:4px;padding:2px 6px;background:var(--orange);border:0;border-radius:2px;color:#fff;font-size:9px;cursor:pointer">Preview</button>
+          <button onclick="previewLoop('${safeJSString(sampleId)}', ${safeJSLiteral(i)}); event.stopPropagation()" style="margin-top:4px;padding:2px 6px;background:var(--orange);border:0;border-radius:2px;color:#fff;font-size:9px;cursor:pointer">Preview</button>
         </div>
-      `).join('')}
+      `), '')}
     </div>
     <div style="display:flex;gap:8px">
       <button onclick="document.getElementById('loopSuggestionModal').remove()" style="flex:1;padding:8px;background:var(--border);border:0;border-radius:4px;color:var(--text-primary);cursor:pointer">Close</button>
@@ -7799,15 +7862,15 @@ function updateLFOPoolDisplay() {
   const container = document.getElementById('lfoPoolDisplay');
   if (!container) return;
 
-  container.innerHTML = effectsAutomationState.lfoPool.map((lfo, idx) => `
+  container.innerHTML = effectsAutomationState.lfoPool.map((lfo, idx) => safeHTML`
     <div style="padding:4px;background:rgba(136,68,255,0.2);margin-bottom:4px;border-radius:3px">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <span>LFO ${idx + 1}: ${lfo.waveform}</span>
-        <button class="ai-pat-btn" style="font-size:8px;padding:2px 6px" onclick="removeLFOFromPool('${lfo.id}')">×</button>
+        <button class="ai-pat-btn" style="font-size:8px;padding:2px 6px" onclick="removeLFOFromPool('${safeJSString(lfo.id)}')">×</button>
       </div>
       <div style="font-size:8px;margin-top:2px">
         <div>Rate: <span id="lfoRate_${lfo.id}">${lfo.rateBPM.toFixed(1)}</span> ${lfo.rateSync ? '(BPM sync)' : '(Hz)'}</div>
-        <div>Amp: <input type="range" min="0" max="1" value="${lfo.amplitude}" step="0.05" style="width:60px" oninput="updateLFOAmplitude('${lfo.id}', this.value)"></div>
+        <div>Amp: <input type="range" min="0" max="1" value="${lfo.amplitude}" step="0.05" style="width:60px" oninput="updateLFOAmplitude('${safeJSString(lfo.id)}', this.value)"></div>
       </div>
     </div>
   `).join('');
@@ -7874,7 +7937,7 @@ function updateModulationMatrixGrid() {
     const sourceLabel = sourceTypeLabels[source.type] || source.label;
     const sourceTitle = `${source.label} (${source.type}) - Value: ${source.value?.toFixed(2) || '0.00'}`;
 
-    html += `<tr>
+    html += safeHTML`<tr>
       <td style="width:50px;padding:2px;background:rgba(200,100,255,0.1);border:1px solid rgba(136,68,255,0.3);text-align:center;font-weight:600;white-space:nowrap" title="${sourceTitle}">${sourceLabel}</td>`;
 
     // Create cells for each target
@@ -7887,14 +7950,14 @@ function updateModulationMatrixGrid() {
       const bgColor = isActive ? `rgba(0,255,100,${0.2 + amount * 0.3})` : 'rgba(100,100,200,0.1)';
       const borderColor = isActive ? 'rgba(0,255,100,0.5)' : 'rgba(100,100,200,0.2)';
 
-      html += `<td style="width:45px;padding:2px;background:${bgColor};border:1px solid ${borderColor};text-align:center;position:relative;cursor:pointer"
+      html += safeHTML`<td style="width:45px;padding:2px;background:${bgColor};border:1px solid ${borderColor};text-align:center;position:relative;cursor:pointer"
         id="modMatrix_${source.id}_${target.id}"
-        oncontextmenu="deleteModulationMapping('${source.id}', '${target.id}'); event.preventDefault();"
+        oncontextmenu="deleteModulationMapping('${safeJSString(source.id)}', '${safeJSString(target.id)}'); event.preventDefault();"
         title="Click to edit, right-click to delete (currently ${(amount * 100).toFixed(0)}%)">
         <div style="display:flex;align-items:center;justify-content:center;height:24px;gap:2px">
           <input type="range" min="0" max="1" value="${amount}" step="0.05" style="width:32px;height:10px;margin:0"
-            oninput="updateModulationAmount('${source.id}', '${target.id}', this.value); updateModulationMatrixCell('${source.id}', '${target.id}')">
-          ${isActive ? `<span style="font-size:7px;font-weight:600;color:var(--green);min-width:12px">${(amount * 100).toFixed(0)}%</span>` : ''}
+            oninput="updateModulationAmount('${safeJSString(source.id)}', '${safeJSString(target.id)}', this.value); updateModulationMatrixCell('${safeJSString(source.id)}', '${safeJSString(target.id)}')">
+          ${isActive ? safeHTML`<span style="font-size:7px;font-weight:600;color:var(--green);min-width:12px">${(amount * 100).toFixed(0)}%</span>` : ''}
         </div>
       </td>`;
     }
@@ -8250,16 +8313,16 @@ function showStepMenu(e, track, step) {
   menu.id = 'stepMenu';
   menu.style.cssText = `position:fixed;top:${y}px;left:${x}px;z-index:1000;background:#0f1520;border:1px solid #00f0ff;border-radius:8px;padding:12px;box-shadow:0 0 30px rgba(0,240,255,0.3)`;
 
-  menu.innerHTML = `
+  menu.innerHTML = safeHTML`
     <div style="color:#00f0ff;font-size:12px;margin-bottom:8px">VEL: ${(stepData.velocity * 100).toFixed(0)}%</div>
     <input type="range" min="10" max="100" value="${stepData.velocity * 100}"
-      onchange="grid['${track}'][${step}].velocity = this.value / 100; renderGrid()"
+      onchange="grid['${safeJSString(track)}'][${safeJSLiteral(step)}].velocity = this.value / 100; renderGrid()"
       style="width:100px;cursor:pointer;margin-bottom:8px;display:block">
     <div style="color:#aaff00;font-size:12px;margin-bottom:8px">PAN: ${(stepData.pan * 100).toFixed(0)}%</div>
     <input type="range" min="-100" max="100" value="${stepData.pan * 100}"
-      onchange="grid['${track}'][${step}].pan = this.value / 100; renderGrid()"
+      onchange="grid['${safeJSString(track)}'][${safeJSLiteral(step)}].pan = this.value / 100; renderGrid()"
       style="width:100px;cursor:pointer;margin-bottom:8px;display:block">
-    <button onclick="grid['${track}'][${step}] = {active: false, velocity: 1.0, pan: 0}; renderGrid(); document.getElementById('stepMenu').remove()"
+    <button onclick="grid['${safeJSString(track)}'][${safeJSLiteral(step)}] = {active: false, velocity: 1.0, pan: 0}; renderGrid(); document.getElementById('stepMenu').remove()"
       style="width:100%;padding:4px;background:#ff3355;color:#fff;border:0;border-radius:4px;cursor:pointer;font-size:11px">Clear</button>
   `;
 
@@ -9180,7 +9243,7 @@ function generateRekordboxXML(pattern) {
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
   xml += '<PRODUCT Name="Beat Architekt" Version="1.0">\n';
   xml += '  <DJ_PLAYLISTS>\n';
-  xml += `    <PLAYLIST Name="${escapeXml(pattern.name || 'Pattern')}" Type="M" KeyType="0" Entries="${pattern.grid[0].length}">\n`;
+  xml += xmlFile`    <PLAYLIST Name="${pattern.name || 'Pattern'}" Type="M" KeyType="0" Entries="${pattern.grid[0].length}">\n`;
 
   TRACKS.forEach((track, idx) => {
     const trackName = track.name || track.key;
@@ -9188,20 +9251,20 @@ function generateRekordboxXML(pattern) {
 
     xml += `      <ENTRY>\n`;
     xml += `        <PRIMARYKEY Type="TRACK">\n`;
-    xml += `          <TRACK Name="${escapeXml(trackName)}" Channel="${idx + 1}" Database="0" TrackID="${idx}">\n`;
+    xml += xmlFile`          <TRACK Name="${trackName}" Channel="${idx + 1}" Database="0" TrackID="${idx}">\n`;
     xml += `            <LOCATION Type="DISK">\n`;
-    xml += `              <FILE>${escapeXml(pattern.name || 'pattern')}_${track.key}.wav</FILE>\n`;
+    xml += xmlFile`              <FILE>${pattern.name || 'pattern'}_${track.key}.wav</FILE>\n`;
     xml += `            </LOCATION>\n`;
-    xml += `            <DURATION>${pattern.grid[track.key].length * 0.5}</DURATION>\n`;
-    xml += `            <TEMPO BPM="${pattern.bpm}" Pitch="0.0"/>\n`;
-    xml += `            <GAIN Value="${trackGain}"/>\n`;
+    xml += xmlFile`            <DURATION>${pattern.grid[track.key].length * 0.5}</DURATION>\n`;
+    xml += xmlFile`            <TEMPO BPM="${pattern.bpm}" Pitch="0.0"/>\n`;
+    xml += xmlFile`            <GAIN Value="${trackGain}"/>\n`;
 
     let beatCount = 0;
     pattern.grid[track.key].forEach((step, stepIdx) => {
       if (step.active) {
         const beatPos = stepIdx * 0.5;
         const velocity = Math.round(step.velocity * 100);
-        xml += `            <CUE Name="Hit${beatCount++}" Type="0" Start="${beatPos}" End="${beatPos + 0.5}" Hotcue="${stepIdx % 16}"/>\n`;
+        xml += xmlFile`            <CUE Name="Hit${beatCount++}" Type="0" Start="${beatPos}" End="${beatPos + 0.5}" Hotcue="${stepIdx % 16}"/>\n`;
       }
     });
 
@@ -9588,20 +9651,20 @@ function renderPatternLibrary() {
     return;
   }
 
-  list.innerHTML = patternLibrary.map(p => `
+  list.innerHTML = patternLibrary.map(p => safeHTML`
     <div style="display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid var(--border);background:${batchSelectedPatterns.has(p.id) ? 'rgba(0,240,255,0.1)' : 'transparent'}">
-      ${batchSelectionMode ? `<input type="checkbox" checked="${batchSelectedPatterns.has(p.id)}" onchange="toggleBatchSelection('${p.id}')" style="margin-right:8px;cursor:pointer">` : ''}
-      <div style="flex:1;cursor:pointer;${batchSelectionMode ? 'pointer-events:none;' : ''}" onclick="loadPatternById('${p.id}')">
+      ${batchSelectionMode ? safeHTML`<input type="checkbox" checked="${batchSelectedPatterns.has(p.id)}" onchange="toggleBatchSelection('${safeJSString(p.id)}')" style="margin-right:8px;cursor:pointer">` : ''}
+      <div style="flex:1;cursor:pointer;${batchSelectionMode ? 'pointer-events:none;' : ''}" onclick="loadPatternById('${safeJSString(p.id)}')">
         <div style="color:var(--cyan);font-weight:600">${p.name}</div>
         <div style="color:var(--text-dim);font-size:9px">${p.genre} • ${p.bpm}BPM • ${new Date(p.created).toLocaleDateString()}</div>
       </div>
       <div style="display:flex;gap:4px">
-        ${!batchSelectionMode ? `
-          <button class="ai-pat-btn" style="padding:2px 6px;font-size:9px" onclick="showQueueDurationMenu('${p.id}')">⏱️ Queue</button>
-          <button class="ai-pat-btn" style="padding:2px 6px;font-size:9px" onclick="exportPatternAsJSON('${p.id}')">JSON</button>
-          <button class="ai-pat-btn" style="padding:2px 6px;font-size:9px" onclick="exportPatternAsMIDI('${p.id}')">MIDI</button>
-          <button class="ai-pat-btn" style="padding:2px 6px;font-size:9px;background:var(--orange)" onclick="exportPatternAsRekordbox('${p.id}')">🎛️ RBX</button>
-          <button class="ai-pat-btn" style="padding:2px 6px;font-size:9px;background:var(--red)" onclick="deletePattern('${p.id}').then(() => renderPatternLibrary())">✕</button>
+        ${!batchSelectionMode ? safeHTML`
+          <button class="ai-pat-btn" style="padding:2px 6px;font-size:9px" onclick="showQueueDurationMenu('${safeJSString(p.id)}')">⏱️ Queue</button>
+          <button class="ai-pat-btn" style="padding:2px 6px;font-size:9px" onclick="exportPatternAsJSON('${safeJSString(p.id)}')">JSON</button>
+          <button class="ai-pat-btn" style="padding:2px 6px;font-size:9px" onclick="exportPatternAsMIDI('${safeJSString(p.id)}')">MIDI</button>
+          <button class="ai-pat-btn" style="padding:2px 6px;font-size:9px;background:var(--orange)" onclick="exportPatternAsRekordbox('${safeJSString(p.id)}')">🎛️ RBX</button>
+          <button class="ai-pat-btn" style="padding:2px 6px;font-size:9px;background:var(--red)" onclick="deletePattern('${safeJSString(p.id)}').then(() => renderPatternLibrary())">✕</button>
         ` : ''}
       </div>
     </div>
@@ -9740,7 +9803,7 @@ function initBeatViz() {
 function renderArchModules() {
   const container = document.getElementById('archModules');
   features.forEach(f => {
-    container.innerHTML += `
+    container.innerHTML += safeHTML`
       <div class="arch-node">
         <div class="an-icon">${f.icon}</div>
         <div class="an-label">${f.title}</div>
@@ -9866,8 +9929,28 @@ function clearCloudCredentials() {
 }
 
 // === CLOUD SYNC FUNCTIONS (Phase 7) ===
+// Phase 46: Firebase-SDK nur bei Bedarf laden, nie beim Start
+let firebaseSDKPromise = null;
+function loadFirebaseSDK() {
+  if (typeof firebase !== 'undefined' && firebase.firestore) return Promise.resolve();
+  if (firebaseSDKPromise) return firebaseSDKPromise;
+  const base = 'https://www.gstatic.com/firebasejs/10.8.0/';
+  const load = name => new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = base + name;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('Firebase SDK konnte nicht geladen werden: ' + name));
+    document.head.appendChild(script);
+  });
+  firebaseSDKPromise = load('firebase-app-compat.js')
+    .then(() => Promise.all([load('firebase-auth-compat.js'), load('firebase-firestore-compat.js')]))
+    .catch(err => { firebaseSDKPromise = null; throw err; });
+  return firebaseSDKPromise;
+}
+
 async function initCloudSync(apiKey, projectId, authDomain) {
   try {
+    await loadFirebaseSDK().catch(err => console.log(err.message));
     // Check if Firebase SDK is available
     if (typeof firebase === 'undefined') {
       console.log('Firebase SDK not loaded. Cloud Sync requires Firebase setup.');
@@ -10168,8 +10251,8 @@ function populateRemixHistory() {
   const historyEl = document.getElementById('remixHistory');
   if (!historyEl) return;
 
-  historyEl.innerHTML = remixHistory.map((remix, idx) => `
-    <div style="padding:8px;background:rgba(0,240,255,0.08);border:1px solid rgba(0,240,255,0.2);border-radius:6px;margin-bottom:8px;cursor:pointer;font-size:11px" onclick="loadRemixFromHistory(${idx})">
+  historyEl.innerHTML = remixHistory.map((remix, idx) => safeHTML`
+    <div style="padding:8px;background:rgba(0,240,255,0.08);border:1px solid rgba(0,240,255,0.2);border-radius:6px;margin-bottom:8px;cursor:pointer;font-size:11px" onclick="loadRemixFromHistory(${safeJSLiteral(idx)})">
       <strong>Remix ${remixHistory.length - idx}</strong>
       <div style="color:var(--text-secondary);margin-top:4px">${remix.prompt.substring(0, 40)}...</div>
       <div style="color:var(--text-dim);font-size:9px;margin-top:2px">${new Date(remix.timestamp).toLocaleTimeString()}</div>
@@ -10339,15 +10422,15 @@ function populateRemixPresets() {
     return;
   }
 
-  container.innerHTML = remixPresets.map(p => `
+  container.innerHTML = remixPresets.map(p => safeHTML`
     <div style="padding:8px;background:rgba(0,240,255,0.05);border:1px solid rgba(0,240,255,0.2);border-radius:6px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
       <div style="flex:1;min-width:0">
         <div style="font-size:11px;font-weight:600;color:var(--cyan);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</div>
         <div style="font-size:9px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.prompt.substring(0, 40)}...</div>
       </div>
       <div style="display:flex;gap:4px;margin-left:8px">
-        <button onclick="loadRemixPreset(${p.id})" style="padding:4px 8px;background:rgba(0,240,255,0.1);border:1px solid var(--cyan);color:var(--cyan);border-radius:3px;cursor:pointer;font-size:10px;white-space:nowrap">Load</button>
-        <button onclick="deleteRemixPreset(${p.id})" style="padding:4px 6px;background:rgba(255,51,85,0.1);border:1px solid var(--red);color:var(--red);border-radius:3px;cursor:pointer;font-size:10px">×</button>
+        <button onclick="loadRemixPreset(${safeJSLiteral(p.id)})" style="padding:4px 8px;background:rgba(0,240,255,0.1);border:1px solid var(--cyan);color:var(--cyan);border-radius:3px;cursor:pointer;font-size:10px;white-space:nowrap">Load</button>
+        <button onclick="deleteRemixPreset(${safeJSLiteral(p.id)})" style="padding:4px 6px;background:rgba(255,51,85,0.1);border:1px solid var(--red);color:var(--red);border-radius:3px;cursor:pointer;font-size:10px">×</button>
       </div>
     </div>
   `).join('');
@@ -12915,9 +12998,9 @@ function updateExportQueueUI() {
     return;
   }
 
-  let html = `<div style="color:var(--lime);font-weight:600;margin-bottom:4px">📋 Queue (${exportState.queue.length}):</div>`;
+  let html = safeHTML`<div style="color:var(--lime);font-weight:600;margin-bottom:4px">📋 Queue (${exportState.queue.length}):</div>`;
   exportState.queue.forEach((exp, idx) => {
-    html += `<div style="font-size:8px;color:var(--text-secondary);margin:4px 0;padding:2px;display:flex;justify-content:space-between">
+    html += safeHTML`<div style="font-size:8px;color:var(--text-secondary);margin:4px 0;padding:2px;display:flex;justify-content:space-between">
       <span>${idx + 1}. ${exp.filename}</span>
       <span style="color:${exp.status === 'completed' ? 'var(--lime)' : 'var(--text-secondary)'}">${exp.status}</span>
     </div>`;
@@ -13244,11 +13327,11 @@ function updateDeliveryQueueUI() {
     return;
   }
 
-  let html = `<div style="color:rgba(0,255,150,1);font-weight:600;margin-bottom:4px">📋 Delivery History (${distributionState.deliveryHistory.length}):</div>`;
+  let html = safeHTML`<div style="color:rgba(0,255,150,1);font-weight:600;margin-bottom:4px">📋 Delivery History (${distributionState.deliveryHistory.length}):</div>`;
   distributionState.deliveryHistory.forEach((delivery, idx) => {
     const statusColor = delivery.status === 'delivered' ? 'rgba(100,255,100,1)' : delivery.status === 'failed' ? 'rgba(255,100,100,1)' : 'rgba(255,200,0,1)';
     const statusSymbol = delivery.status === 'delivered' ? '✓' : delivery.status === 'failed' ? '✗' : '⏳';
-    html += `<div style="font-size:8px;color:${statusColor};margin:2px 0;padding:2px;border-radius:2px;background:rgba(100,100,100,0.1)">
+    html += safeHTML`<div style="font-size:8px;color:${statusColor};margin:2px 0;padding:2px;border-radius:2px;background:rgba(100,100,100,0.1)">
       ${statusSymbol} ${delivery.platform}: ${delivery.title} - ${delivery.status}
     </div>`;
   });
@@ -13344,7 +13427,7 @@ function updateRecentDeliveriesTable() {
     const statusColor = delivery.status === 'delivered' ? 'rgba(100,255,100,1)' : delivery.status === 'failed' ? 'rgba(255,100,100,1)' : 'rgba(255,200,0,1)';
     const statusSymbol = delivery.status === 'delivered' ? '✓' : delivery.status === 'failed' ? '✗' : '⏳';
     const timestamp = new Date(delivery.timestamp).toLocaleTimeString();
-    html += `<div style="padding:4px;border-bottom:1px solid rgba(100,100,100,0.2);display:flex;justify-content:space-between;color:${statusColor}">
+    html += safeHTML`<div style="padding:4px;border-bottom:1px solid rgba(100,100,100,0.2);display:flex;justify-content:space-between;color:${statusColor}">
       <span>${idx + 1}. ${delivery.platform.substring(0, 6)} - ${delivery.title.substring(0, 15)}</span>
       <span>${statusSymbol} ${timestamp}</span>
     </div>`;
@@ -13649,7 +13732,7 @@ function updateBatchProgress() {
 
   releaseSchedulingState.batchOperations.forEach((batch, idx) => {
     const progressPct = Math.round((batch.tracks.filter(t => t.status === 'complete').length / batch.trackCount) * 100);
-    html += `
+    html += safeHTML`
       <div style="padding:8px;margin-bottom:6px;background:rgba(100,100,100,0.1);border-radius:4px;border:1px solid rgba(0,255,150,0.2)">
         <div style="font-size:10px;font-weight:600;color:rgba(0,255,150,1);margin-bottom:4px">${batch.title} (${batch.trackCount} tracks)</div>
         <div style="width:100%;height:6px;background:rgba(100,100,100,0.3);border-radius:2px;overflow:hidden">
@@ -13682,7 +13765,7 @@ function updateScheduleUI() {
     const mins = Math.floor((timeUntil % 3600000) / 60000);
     const statusColor = release.status === 'delivered' ? 'rgba(100,255,100,1)' : release.status === 'executing' ? 'rgba(255,200,0,1)' : 'rgba(100,200,255,1)';
 
-    html += `
+    html += safeHTML`
       <div style="font-size:9px;margin:4px 0;padding:4px;border-radius:2px;background:rgba(100,100,100,0.1);border-left:3px solid ${statusColor}">
         <div style="font-weight:600;color:${statusColor}">${release.title}</div>
         <div style="color:var(--text-secondary)">${relDate.toLocaleString()}</div>
@@ -13702,11 +13785,11 @@ function updateRetryUI() {
   const retrying = distributionState.deliveryHistory.filter(d => d.status === 'retrying');
   const failed = distributionState.deliveryHistory.filter(d => d.status === 'failed');
 
-  let html = `<div style="color:rgba(255,200,0,1);font-weight:600;margin-bottom:8px">🔄 Retry Status: ${retrying.length} retrying, ${failed.length} failed</div>`;
+  let html = safeHTML`<div style="color:rgba(255,200,0,1);font-weight:600;margin-bottom:8px">🔄 Retry Status: ${retrying.length} retrying, ${failed.length} failed</div>`;
 
   retrying.forEach(delivery => {
     const nextTime = new Date(delivery.nextRetryTime || Date.now()).toLocaleTimeString();
-    html += `
+    html += safeHTML`
       <div style="font-size:8px;margin:2px 0;padding:2px;color:rgba(255,200,0,1)">
         ⏳ ${delivery.platform}: Retry ${delivery.retryCount}/3 at ${nextTime}
       </div>
@@ -13729,7 +13812,7 @@ function updateRulesUI() {
   let html = '<div style="color:rgba(200,150,255,1);font-weight:600;margin-bottom:8px">📋 Delivery Rules:</div>';
 
   releaseSchedulingState.deliveryRules.forEach(rule => {
-    html += `
+    html += safeHTML`
       <div style="font-size:8px;margin:4px 0;padding:4px;background:rgba(100,100,100,0.1);border-radius:2px;border-left:2px solid rgba(200,150,255,1)">
         <div style="font-weight:600;color:rgba(200,150,255,1)">${rule.title} (P${rule.priority})</div>
         <div style="color:var(--text-secondary)">IF: ${rule.condition}</div>
@@ -13755,7 +13838,7 @@ function updateWorkflowUI() {
 
   releaseSchedulingState.automationQueue.forEach(workflow => {
     const progressPct = Math.round((workflow.completedSteps / workflow.steps.length) * 100);
-    html += `
+    html += safeHTML`
       <div style="margin:8px 0;padding:8px;background:rgba(100,100,100,0.1);border-radius:4px;border:1px solid rgba(100,200,255,0.2)">
         <div style="font-size:10px;font-weight:600;color:rgba(100,200,255,1);margin-bottom:4px">${workflow.name}</div>
         <div style="font-size:8px;color:var(--text-secondary);margin-bottom:2px">${workflow.completedSteps}/${workflow.steps.length} steps</div>
@@ -14008,7 +14091,7 @@ function updatePhase31Dashboard() {
   let hotPathsHTML = '';
   if (hotPaths.length > 0) {
     hotPaths.slice(0, 5).forEach(path => {
-      hotPathsHTML += `<div style="padding:3px;margin-bottom:2px;background:rgba(100,100,100,0.1);border-left:2px solid rgba(255,100,100,1)">
+      hotPathsHTML += safeHTML`<div style="padding:3px;margin-bottom:2px;background:rgba(100,100,100,0.1);border-left:2px solid rgba(255,100,100,1)">
         <strong>${path.name}</strong>: ${path.cpuPercent.toFixed(1)}% CPU, ${path.avgTime.toFixed(2)}ms
       </div>`;
     });
@@ -14345,7 +14428,7 @@ function updatePhase32Dashboard() {
 
     let insightsHTML = '';
     insights.slice(0, 3).forEach(insight => {
-      insightsHTML += `<div style="padding:8px;margin:4px 0;background:rgba(${insight.type === 'success' ? '100,255,100' : insight.type === 'info' ? '100,100,255' : '255,100,100'},0.1);border-left:3px solid rgba(${insight.type === 'success' ? '100,255,100' : insight.type === 'info' ? '100,100,255' : '255,100,100'},0.8);font-size:11px">
+      insightsHTML += safeHTML`<div style="padding:8px;margin:4px 0;background:rgba(${insight.type === 'success' ? '100,255,100' : insight.type === 'info' ? '100,100,255' : '255,100,100'},0.1);border-left:3px solid rgba(${insight.type === 'success' ? '100,255,100' : insight.type === 'info' ? '100,100,255' : '255,100,100'},0.8);font-size:11px">
         <strong>${insight.type.toUpperCase()}</strong>: ${insight.message}
       </div>`;
     });
@@ -14799,7 +14882,7 @@ function renderSetlistTable() {
     const trans = prev
       ? `${t.bpm - prev.bpm >= 0 ? '+' : ''}${t.bpm - prev.bpm} BPM · Key ${rel(camelotDistance(prev.key, t.key))}`
       : 'Opener';
-    return `<tr style="border-bottom:1px solid var(--border)">
+    return safeHTML`<tr style="border-bottom:1px solid var(--border)">
       <td style="padding:6px 8px">${i + 1}. ${t.artist} — ${t.title}</td>
       <td style="padding:6px 8px;text-align:center">${t.bpm}</td>
       <td style="padding:6px 8px;text-align:center">${t.key}</td>

@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+# Phase 46 (Issue #18): CI-Gate gate/security fuer iVDJ v6.
+# Prueft statisch alle HTML-Senken und im Browser XSS-Nutzlasten, Startprotokoll und CSP.
+name: ivdj-v6 security
+
+on:
+  pull_request:
+    paths:
+      - 'ivdj-v6/**'
+      - '.github/workflows/ivdj-v6-security.yml'
+  push:
+    paths:
+      - 'ivdj-v6/**'
+      - '.github/workflows/ivdj-v6-security.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    name: gate/security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: HTML-Senken statisch pruefen
+        working-directory: ivdj-v6/tests
+        run: |
+          npm ci --no-audit --no-fund
+          npm run -s check
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Playwright installieren
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest==9.1.1 playwright==1.63.0
+          python -m playwright install --with-deps chromium
+
+      - name: XSS-Nutzlasten, Startprotokoll, CSP (Browser)
+        run: python -m pytest ivdj-v6/tests -q -p no:cacheprovider
