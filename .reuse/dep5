@@ -1,0 +1,5 @@
+# REUSE dep5: Code im Repo ist MIT (siehe LICENSE im Root).
+# Demo-Bilder/Artwork in den assets-Ordnern sind NICHT MIT-lizenziert:
+Files: */assets/*
+Copyright: 2026 Marcel Raschke
+License: LicenseRef-AllRightsReserved
