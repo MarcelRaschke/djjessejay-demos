@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+services:
+  studio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      IVDJ_PORT: "8080"
+      IVDJ_ORIGIN: "${IVDJ_ORIGIN:-http://127.0.0.1:8080}"
+      IVDJ_ACCOUNTS_FILE: "${IVDJ_ACCOUNTS_FILE:-}"
+      IVDJ_ANTHROPIC_KEY_FILE: "${IVDJ_ANTHROPIC_KEY_FILE:-}"
+    ports:
+      - "127.0.0.1:${IVDJ_LOCAL_PORT:-8080}:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=16m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 6

@@ -1,0 +1,19 @@
+# Allowlist only the runtime. Credentials, fixtures and QA never enter the build.
+**
+!Dockerfile
+!index.html
+!service-client.js
+!service-sync.mjs
+!services-panel.mjs
+!stem-engine.js
+!assets/
+!assets/**
+!media/
+!media/*.mjs
+!privacy/
+!privacy/data.mjs
+!services/
+!services/package.json
+!services/package-lock.json
+!services/server.mjs
+!services/accounts.mjs

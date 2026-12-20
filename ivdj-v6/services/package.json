@@ -1,0 +1,22 @@
+{
+  "name": "ivdj-v6-services",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/service.test.mjs",
+    "gate:sync": "firebase emulators:exec --config firebase.json --only auth,firestore --project demo-ivdj 'node --test tests/firebase.test.mjs'"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "firebase": "13.5.1",
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase-tools": "16.0.1"
+  }
+}
