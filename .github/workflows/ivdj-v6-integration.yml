@@ -38,7 +38,7 @@ jobs:
           node ivdj-v6/tests/sync-csp.mjs --check
           npm run --prefix ivdj-v6/tests -s check
           npm test --prefix ivdj-v6/services
-          node --test ivdj-v6/privacy/data.test.mjs ivdj-v6/test-stem-engine.cjs
+          node --test ivdj-v6/privacy/data.test.mjs ivdj-v6/test-stem-engine.cjs ivdj-v6/qa/test-overlap-probe.mjs
           python -m pytest ivdj-v6/tests/test_integrated_studio.py -q -p no:cacheprovider
           python ivdj-v6/tests/test_ai_disclosure.py --require-mkvinfo
           python -m unittest discover -s ivdj-v6/qa -p 'test_*.py'

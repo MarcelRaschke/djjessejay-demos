@@ -3,14 +3,16 @@ import { getConsent, setConsent, exportLocal, eraseLocal } from './privacy/data.
 
 let relay = null;
 let syncReady = false;
+let syncEpoch = 0;
 let app = null;
 let sentVersion = -1;
+const localRevocations = new Set();
 const by = id => document.getElementById(id);
 const api = () => {
   if (!window.IVDJServices) throw new Error('Dienst nicht verfügbar');
   return window.IVDJServices;
 };
-const optIn = name => getConsent(window.localStorage, name);
+const optIn = name => !localRevocations.has(name) && getConsent(window.localStorage, name);
 const opt = (name, value, stop) => setConsent(window.localStorage, name, value, stop);
 const status = message => { by('ivdj-service-status').textContent = message; };
 let pending = false;
@@ -31,7 +33,9 @@ const closeRelay = () => {
         by('ivdj-room-publish').disabled = true;
 };
 const stopSync = async () => {
+  syncEpoch++;
   syncReady = false;
+  syncStatus('Nicht angemeldet.');
   await api().disableSync();
 };
 function syncStatus(message) { if (by('ivdj-sync-state')) by('ivdj-sync-state').textContent = message; }
@@ -50,16 +54,21 @@ async function sharePattern(pattern) {
   // Do not include recordings, hardware mappings or arbitrary imported metadata.
   const { id, name, genre, bpm, steps, swing, grid } = pattern;
   const payload = { id, name, genre, bpm, steps, swing, grid };
+  const attempt = syncEpoch;
   await api().syncWrite({ id, revision: 0, payload });
+  if (attempt !== syncEpoch || !optIn('sync')) return false;
   syncStatus('Neues Pattern bestätigt.');
   return true;
 }
 async function removePattern(id) {
   if (!syncReady || !optIn('sync')) return false;
+  const attempt = syncEpoch;
   const records = await api().syncList();
+  if (attempt !== syncEpoch || !optIn('sync')) return false;
   const item = records.find(record => record.id === id);
   if (!item) return false;
   await api().syncDelete({ id, revision: revisionOf(item) });
+  if (attempt !== syncEpoch || !optIn('sync')) return false;
   syncStatus('Cloud-Pattern gelöscht.');
   return true;
 }
@@ -100,10 +109,20 @@ function bind() {
     status('Vom lokalen iVDJ-Dienst abgemeldet.');
   });
   for (const [type, stop] of [['proxy', () => api().cancelAI?.()], ['relay', closeRelay], ['sync', stopSync]]) {
-    listen('ivdj-consent-' + type, async () => {
-      await opt(type, by('ivdj-consent-' + type).checked, stop);
-      status(optIn(type) ? 'Erlaubt. Noch keine Aktion gestartet.' : 'Zustimmung widerrufen.');
-    }, 'change');
+    const box = by('ivdj-consent-' + type);
+    // Consent changes must never wait behind a pending service operation.
+    box.addEventListener('change', async () => {
+      const granted = box.checked;
+      if (!granted) localRevocations.add(type);
+      try {
+        await opt(type, granted, stop);
+        if (granted && box.checked) localRevocations.delete(type);
+        if (box.checked === granted) status(granted ? 'Erlaubt. Noch keine Aktion gestartet.' : 'Zustimmung widerrufen.');
+      } catch {
+        box.checked = optIn(type);
+        status('Zustimmungsänderung nicht bestätigt. Prüfe die Browsereinstellungen.');
+      }
+    });
   }
 
   listen('ivdj-room-join', async () => {
@@ -128,11 +147,11 @@ function bind() {
           app?.setTempo(bpm);
         }
         const pattern = snapshot.values?.pattern;
-        if (typeof pattern === 'string' && pattern.length <= 4096) app?.applyRoomPattern(pattern);
+        const rejectedPattern = typeof pattern === 'string' && !app?.applyRoomPattern(pattern);
         const viewer = snapshot.role === 'viewer';
         by('ivdj-room-send').disabled = viewer;
         by('ivdj-room-publish').disabled = viewer;
-        by('ivdj-room-state').textContent = 'Raumzustand ' + snapshot.version + (viewer ? ' · Viewer' : '');
+        by('ivdj-room-state').textContent = 'Raumzustand ' + snapshot.version + (viewer ? ' · Viewer' : '') + (rejectedPattern ? ' · Pattern nicht übernommen' : '');
       },
       onError() { by('ivdj-room-state').textContent = 'Aktion nicht bestätigt.'; }
     });
@@ -160,19 +179,25 @@ function bind() {
   listen('ivdj-sync-connect', async () => {
     if (!optIn('sync')) { status('Cloud Sync zuerst erlauben.'); return; }
     const pass = by('ivdj-sync-password');
+    const attempt = ++syncEpoch;
     try {
       await api().enableSync({
         config: {apiKey:by('ivdj-sync-key').value.trim(), projectId:by('ivdj-sync-project').value.trim()},
         email: by('ivdj-sync-email').value.trim(), password: pass.value
       });
+      if (attempt !== syncEpoch || !optIn('sync')) return;
       syncReady = true;
       syncStatus('Angemeldet. Neue lokale Patterns können synchronisiert werden.');
       status('Cloud Sync angemeldet.');
+    } catch (error) {
+      if (attempt === syncEpoch && optIn('sync')) throw error;
     } finally { pass.value = ''; }
   }, 'submit');
   listen('ivdj-sync-list', async () => {
     if (!syncReady || !optIn('sync')) { status('Cloud Sync ist nicht angemeldet.'); return; }
+    const attempt = syncEpoch;
     const records = await api().syncList();
+    if (attempt !== syncEpoch || !optIn('sync')) return;
     app && await app.importSynced(records);
     status('Cloud-Patterns geprüft und neu eingelesen. Bestehende lokale IDs wurden nicht überschrieben.');
   });
@@ -211,7 +236,8 @@ function bind() {
     if (event.key !== 'ivdj.v6.consent') return;
     if (!optIn('relay')) closeRelay();
     if (!optIn('proxy')) window.IVDJServices?.cancelAI?.();
-    if (!optIn('sync') && syncReady) void stopSync().catch(() => {});
+    if (!optIn('sync')) void stopSync().catch(() => {});
+    for (const type of ['relay', 'proxy', 'sync']) by('ivdj-consent-' + type).checked = optIn(type);
   });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, {once:true});
