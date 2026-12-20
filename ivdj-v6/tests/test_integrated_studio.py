@@ -167,3 +167,79 @@ def test_relay_ui_converges_and_viewer_is_read_only(local_service):
                 context.close()
         finally:
             browser.close()
+
+
+def test_authoritative_room_pattern_restores_grid_and_step_count(browser_page):
+    base, page = browser_page
+    page.goto(base + "/", wait_until="load")
+    page.locator(".nav-btn").filter(has_text="Beat Architekt").click()
+    p = ".".join(["10000000"] + ["00000000"] * 7)
+    assert page.evaluate("v => ivdjApplyRoomPattern(v)", p)
+    expect(page.locator("#stepLengthSelect")).to_have_value("8")
+    expect(page.locator("#beatGrid .ba-cell.active")).to_have_count(1)
+    page.locator("#beatGrid .ba-cell.active").click()
+    expect(page.locator("#beatGrid .ba-cell.active")).to_have_count(0)
+    assert page.evaluate("v => ivdjApplyRoomPattern(v)", p)
+    expect(page.locator("#beatGrid .ba-cell.active")).to_have_count(1)
+    assert not page.evaluate("v => ivdjApplyRoomPattern(v)", p + "0")
+    expect(page.locator("#beatGrid .ba-cell.active")).to_have_count(1)
+
+
+def test_cloud_pattern_keeps_swing_percentage(browser_page):
+    base, page = browser_page
+    page.goto(base + "/", wait_until="load")
+    result = page.evaluate("""async () => {
+        for (let i = 0; !db && i < 100; i++) await new Promise(r => setTimeout(r, 20));
+        await ivdjImportCloudPatterns([{id:'fixture-swing',payload:{
+            name:'swing fixture',genre:'House',steps:STEPS,bpm:125,swing:50,grid
+        }}]);
+        return (await loadPatternById('fixture-swing')).swing;
+    }""")
+    assert result == 50
+    expect(page.locator("#swingDisplay")).to_have_text("50%")
+
+
+def test_withdraw_cloud_consent_during_pending_enable(browser_page):
+    base, page = browser_page
+    page.goto(base + "/", wait_until="load")
+    page.evaluate("""() => {
+        window.fixtureCalls = [];
+        window.IVDJServices = {
+            enableSync: () => new Promise(resolve => {
+                fixtureCalls.push('enable');
+                window.finishFixtureSync = resolve;
+            }),
+            disableSync: async () => fixtureCalls.push('disable'),
+            syncList: async () => { fixtureCalls.push('list'); return []; }
+        };
+        window.IVDJIntegrations.open();
+    }""")
+    page.get_by_text("Anmelden und Einwilligungen", exact=True).click()
+    consent = page.locator("#ivdj-consent-sync")
+    consent.check()
+    page.locator("#ivdj-sync-connect").evaluate("f => f.dispatchEvent(new Event('submit', {cancelable:true}))")
+    assert page.evaluate("fixtureCalls") == ["enable"]
+    consent.uncheck()
+    assert page.evaluate("fixtureCalls") == ["enable", "disable"]
+    page.evaluate("() => finishFixtureSync()")
+    expect(page.locator("#ivdj-sync-state")).to_have_text("Nicht angemeldet.")
+    assert page.evaluate("JSON.parse(localStorage.getItem('ivdj.v6.consent')).sync") is False
+    page.locator("#ivdj-sync-list").evaluate("b => b.click()")
+    assert page.evaluate("fixtureCalls") == ["enable", "disable"]
+
+
+def test_local_pattern_retains_ai_source_without_labelling_manual_pattern(browser_page):
+    base, page = browser_page
+    page.goto(base + "/", wait_until="load")
+    result = page.evaluate("""async () => {
+        for (let i = 0; !db && i < 100; i++) await new Promise(r => setTimeout(r, 20));
+        const manualId = await savePattern('Manual fixture');
+        ivdjNoteGenerated({provider:'test',model:'fixture'});
+        const aiId = await savePattern('AI fixture');
+        const manual = await loadPatternById(manualId);
+        const manualState = ivdjGenerated;
+        const ai = await loadPatternById(aiId);
+        return [manual.aiSource ?? null, manualState, ai.aiSource, ivdjGenerated.source];
+    }""")
+    assert result == [None, None, {"provider": "test", "model": "fixture"},
+                      {"provider": "test", "model": "fixture"}]

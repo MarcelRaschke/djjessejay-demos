@@ -6,7 +6,7 @@
 <!-- Phase 46 (Issue #18): Content Security Policy. GitHub Pages setzt keine Header, daher als Meta-Tag.
      Inline-Skripte nur mit SHA-256-Freigabe; Ereignisse verwenden feste delegierte Handler.
      Fremdziele nur fuer Funktionen, die erst auf Nutzeraktion laden: Firebase (48), ONNX/Modell (52), Encoder. Der KI-Anbieter ist nur serverseitig erreichbar. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net 'sha256-5XGUWiPVTBxevS8jKRTmPR3nurT5GKimT8tl7ZcI1/s=' 'sha256-d7H1pPLrorGaiZYBVq/QfTOoXTRmW1MeEOOY6rNpaEQ=' 'sha256-fWUQQe5nl5vOZlDgCbWJM2mU5HXUkHNfV8KEcrD4wVM='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net 'sha256-ZYZ4n6eIgmrh1CjxhryTuxaeEWrDbglYKJkM3SKP2Xk=' 'sha256-d7H1pPLrorGaiZYBVq/QfTOoXTRmW1MeEOOY6rNpaEQ=' 'sha256-fWUQQe5nl5vOZlDgCbWJM2mU5HXUkHNfV8KEcrD4wVM='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>iVDJ v6 — DJ Jesse Jay Beat Architekt</title>
 <link rel="icon" type="image/png" href="assets/djjj-favicon.png">
 <style>
@@ -8713,6 +8713,7 @@ function savePattern(name, genre = 'custom') {
     steps: STEPS,
     swing: swingAmount,
     grid: JSON.parse(JSON.stringify(grid)),
+    ...(ivdjGenerated?.pattern === ivdjRoomPattern() ? { aiSource: { ...ivdjGenerated.source } } : {}),
     created: new Date().toISOString(),
     lastModified: new Date().toISOString(),
     // Phase 19: Modulation & Performance
@@ -8756,6 +8757,11 @@ function loadPatternById(id) {
       bpm = pattern.bpm || 125;
       swingAmount = pattern.swing || 0;
       grid = JSON.parse(JSON.stringify(pattern.grid));
+      ivdjGenerated = null;
+      const source = pattern.aiSource;
+      if (ivdjValidGeneratedSource(source)) {
+        ivdjGenerated = { pattern:ivdjRoomPattern(), source:{provider:source.provider,model:source.model} };
+      }
       currentPatternId = id;
       currentPattern = pattern; // Set currentPattern reference
 
@@ -10179,8 +10185,11 @@ let ivdjGenerated = null;
 let ivdjVideoSource = null;
 let ivdjVideoReceipt = null;
 let ivdjVideoPending = false;
+function ivdjValidGeneratedSource(source) {
+  return Boolean(source && [source.provider,source.model].every(value => typeof value === 'string' && /^[\x20-\x7e]{1,128}$/.test(value)));
+}
 function ivdjNoteGenerated(source) {
-  if (!source || ![source.provider,source.model].every(value => typeof value === 'string' && /^[\x20-\x7e]{1,128}$/.test(value))) return;
+  if (!ivdjValidGeneratedSource(source)) return;
   ivdjGenerated = { pattern:ivdjRoomPattern(), source:{provider:source.provider,model:source.model} };
   if (isRecording) {
     if (ivdjVideoSource && (ivdjVideoSource.provider !== source.provider || ivdjVideoSource.model !== source.model)) {
@@ -10336,17 +10345,25 @@ function ivdjRoomPattern() {
   const parts = TRACKS.map(({ key }) => grid[key].slice(0, STEPS).map(step => step.active ? '1' : '0').join(''));
   return parts.join('.');
 }
-let ivdjLastRemotePattern = null;
 function ivdjApplyRoomPattern(value) {
-  if (value === ivdjLastRemotePattern || value === ivdjRoomPattern()) return;
+  if (typeof value !== 'string' || value.length > 4096) return false;
   const tracks = value.split('.');
-  if (tracks.length !== TRACKS.length || tracks.some(bits => bits.length !== STEPS || /[^01]/.test(bits))) return;
+  const steps = tracks[0].length;
+  const selector = document.getElementById('stepLengthSelect');
+  if (!Array.from(selector.options).some(option => Number(option.value) === steps) ||
+      tracks.length !== TRACKS.length ||
+      tracks.some(bits => bits.length !== steps || /[^01]/.test(bits))) return false;
+  if (value === ivdjRoomPattern()) return true;
+  if (steps !== STEPS) {
+    setStepLength(steps);
+    selector.value = String(steps);
+  }
   TRACKS.forEach(({ key }, index) => {
-    for (let i = 0; i < STEPS; i++) grid[key][i].active = tracks[index][i] === '1';
+    for (let i = 0; i < steps; i++) grid[key][i].active = tracks[index][i] === '1';
   });
-  ivdjLastRemotePattern = value;
-  renderGrid();
+  renderGrid(true);
   pushUndoState('Relay-Pattern übernommen');
+  return true;
 }
 
 function ivdjImportCloudPatterns(records) {
@@ -10363,7 +10380,7 @@ function ivdjImportCloudPatterns(records) {
         Number.isFinite(step.pan) && step.pan >= -1 && step.pan <= 1))
   ).map(({id,payload}) => ({
     id, name:payload.name, genre:payload.genre, bpm:payload.bpm, steps:payload.steps,
-    swing:Number.isFinite(payload.swing) && payload.swing >= 0 && payload.swing <= 1 ? payload.swing : 0,
+    swing:Number.isFinite(payload.swing) && payload.swing >= 0 && payload.swing <= 100 ? payload.swing : 0,
     grid:Object.fromEntries(TRACKS.map(({key}) => [key,payload.grid[key].map(({active,velocity,pan})=>({active,velocity,pan}))])),
     created:new Date().toISOString(), lastModified:new Date().toISOString()
   }));
