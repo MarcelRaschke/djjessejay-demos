@@ -8,6 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 import os
+import re
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -76,10 +77,10 @@ def main():
             picker.set_input_files(str(path))
             started = time.monotonic()
             run.evaluate("(el) => el.click()")
-            page.wait_for_function("""() => {
-              const s = document.getElementById('real-stem-status').textContent;
-              return s.startsWith('Vier Stems bereit') || /fehlgeschlagen|Zeitlimit|Worker wurde beendet/.test(s);
-            }""", timeout=310_000)
+            expect(status).to_contain_text(
+                re.compile(r"Vier Stems bereit|fehlgeschlagen|Zeitlimit|Worker wurde beendet"),
+                timeout=310_000,
+            )
             assert "Vier Stems bereit" in status.text_content(), status.text_content()
             elapsed = time.monotonic() - started
             hashes = set()

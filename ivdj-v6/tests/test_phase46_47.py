@@ -136,7 +136,8 @@ class BrowserSuite(unittest.TestCase):
         play = page.locator('#playBtn')
         play.click()
         expect(play).to_contain_text('STOP')
-        page.wait_for_function("audioCtx.state === 'running' && currentStep >= 0")
+        expect(page.locator('#beatGrid .ba-cell.current').first).to_be_visible()
+        assert page.evaluate("audioCtx.state") == 'running'
         play.click()
         expect(play).to_contain_text('PLAY')
         assert page.evaluate("isPlaying === false")

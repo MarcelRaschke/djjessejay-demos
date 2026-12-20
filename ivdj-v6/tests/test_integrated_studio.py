@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 @pytest.fixture
@@ -158,11 +158,11 @@ def test_relay_ui_converges_and_viewer_is_read_only(local_service):
             a.locator('#ivdj-room-bpm').fill('132')
             a.get_by_role('button', name='Tempo teilen').click()
             for page in (a, b, c):
-                page.wait_for_function("document.querySelector('#bpmDisplay')?.textContent === '132'")
+                expect(page.locator('#bpmDisplay')).to_have_text('132')
             b.locator('#ivdj-room-bpm').fill('127')
             b.get_by_role('button', name='Tempo teilen').click()
             for page in (a, b, c):
-                page.wait_for_function("document.querySelector('#bpmDisplay')?.textContent === '127'")
+                expect(page.locator('#bpmDisplay')).to_have_text('127')
             for context in (owner, editor, viewer):
                 context.close()
         finally:
