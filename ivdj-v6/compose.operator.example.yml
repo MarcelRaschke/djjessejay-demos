@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Copy outside the repository for a user-provisioned instance; use absolute paths.
+services:
+  studio:
+    environment:
+      IVDJ_ACCOUNTS_FILE: /run/ivdj/accounts.json
+      IVDJ_ANTHROPIC_KEY_FILE: /run/ivdj/anthropic-key.txt
+    volumes:
+      - type: bind
+        source: ${IVDJ_OPERATOR_DIRECTORY:?Set absolute operator directory outside the repository}
+        target: /run/ivdj
+        read_only: true
+        bind:
+          create_host_path: false

@@ -27,7 +27,7 @@ jobs:
       - name: Stage site
         run: |
           mkdir -p _site
-          rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude 'README.md' --exclude 'ai-music-lab' --exclude 'tests' --exclude 'node_modules' ./ _site/
+          rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude 'README.md' --exclude 'ai-music-lab' --exclude 'tests' --exclude 'node_modules' --exclude '/ivdj-v6/services/' --exclude '/ivdj-v6/qa/' --exclude '/ivdj-v6/Dockerfile' --exclude '/ivdj-v6/compose*.yml' --exclude '*.test.mjs' ./ _site/
           {
             cat <<'HTML'
           <!doctype html>

@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MIT
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function matchRecord(pattern) {
+      return pattern.matches('^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$')
+        && request.resource.data.keys().hasAll(['revision', 'payload', 'deleted'])
+        && request.resource.data.keys().hasOnly(['revision', 'payload', 'deleted'])
+        && request.resource.data.revision is int
+        && request.resource.data.revision > 0
+        && request.resource.data.revision <= 9007199254740991
+        && request.resource.data.deleted is bool
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 32768
+        && (request.resource.data.deleted == false || request.resource.data.payload == 'null');
+    }
+    match /users/{uid}/patterns/{pattern} {
+      allow get, list, delete: if owns(uid);
+      allow create: if owns(uid) && matchRecord(pattern) && request.resource.data.revision == 1
+        && request.resource.data.deleted == false;
+      allow update: if owns(uid) && matchRecord(pattern)
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+  }
+}

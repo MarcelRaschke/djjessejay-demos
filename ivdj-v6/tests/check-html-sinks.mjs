@@ -15,6 +15,17 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = process.argv[2] || path.join(here, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const problems = [];
+const topLevel = new Set();
+const htmlTags = /<(?:button|input|select|textarea|div|span|label|a|option)\b[^>\n]*/gi;
+for (const tag of src.matchAll(htmlTags)) {
+  if (/\son[a-z]+\s*=/i.test(tag[0])) problems.push('Inline event handler remains');
+}
+const csp = src.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/i)?.[1] ?? '';
+const scriptSources = csp.match(/(?:^|;)\s*script-src\s+([^;]+)/i)?.[1]?.split(/\s+/) ?? [];
+if (!scriptSources.includes("'self'") || scriptSources.includes("'unsafe-inline'") ||
+    scriptSources.includes("'unsafe-eval'") || !/script-src-attr 'none'/.test(csp)) {
+  problems.push('Script policy is absent or allows inline handlers/eval');
+}
 const lineOf = offset => src.slice(0, offset).split('\n').length;
 
 const isConstant = node =>
@@ -30,9 +41,30 @@ while ((m = re.exec(src))) {
   const base = m.index + '<script>'.length;
   const ast = acorn.parse(m[1], { ecmaVersion: 'latest', sourceType: 'script' });
   blocks++;
+  for (const node of ast.body) {
+    const ids = node.type === 'VariableDeclaration' ? node.declarations.map(item => item.id)
+      : (node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration') ? [node.id] : [];
+    for (const id of ids) {
+      if (id.type !== 'Identifier') continue;
+      if (topLevel.has(id.name)) problems.push('Duplicate top-level declaration: ' + id.name);
+      topLevel.add(id.name);
+    }
+  }
   walk.fullAncestor(ast, (node, _s, anc) => {
     const at = () => lineOf(base + node.start);
-    if (node.type === 'TemplateLiteral' && node.expressions.length > 0) {
+    if (node.type === 'ObjectExpression') {
+      const keys = new Map();
+      for (const prop of node.properties) {
+        if (prop.type !== 'Property' || (prop.computed && prop.key.type !== 'Literal')) continue;
+        const key = String(prop.key.name ?? prop.key.value);
+        const previous = keys.get(key);
+        if (previous && !((previous === 'get' && prop.kind === 'set') || (previous === 'set' && prop.kind === 'get'))) {
+          problems.push('Duplicate object key at line ' + at() + ': ' + key);
+        }
+        keys.set(key, previous ? 'duplicate' : prop.kind);
+      }
+    }
+    if (node.type === 'TemplateLiteral'  && node.expressions.length > 0) {
       const parent = anc[anc.length - 2];
       const tagged = parent && parent.type === 'TaggedTemplateExpression';
       const first = node.quasis[0].value.cooked ?? node.quasis[0].value.raw;
