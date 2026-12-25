@@ -35,3 +35,4 @@ jobs:
         run: |
           npm ci --prefix ivdj-v6/tests --no-audit --no-fund
           node ivdj-v6/tests/check-html-sinks.mjs ivdj-v7/index.html
+          node ivdj-v6/tests/sync-csp.mjs ivdj-v7/index.html --check
