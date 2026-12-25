@@ -22,7 +22,7 @@ jobs:
       run:
         working-directory: ai-music-lab
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: '${{ matrix.python-version }}'
@@ -43,7 +43,7 @@ jobs:
       run:
         working-directory: ai-music-lab
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: LICENSE vorhanden (MIT)
         run: test -f LICENSE && grep -q "MIT License" LICENSE
       - name: SPDX-Header in allen Textquellen
@@ -64,7 +64,7 @@ jobs:
         # 26 = aktuelles LTS ("Lithium"); 'lts/*' folgt kuenftig automatisch dem Latest LTS
         node-version: ['26', 'lts/*']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
