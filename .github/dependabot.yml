@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Versionierte Dependabot-Konfiguration.
+#
+# Kontext (#34): Bislang gab es KEINE versionierte Konfiguration im Repo
+# (`git log --all -- .github/dependabot.yml` leer), trotzdem liefen Updater-Jobs,
+# zuletzt mit gruppiertem Update-Versuch fuer /ivdj-v6/services (glob, minimatch),
+# der im Updater-Container abbrach. Diese Datei macht die ueberwachten
+# Verzeichnisse deterministisch und trennt die Manifeste, damit keine
+# gruppierten Multi-Manifest-Updates mehr noetig sind.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/ivdj-v6/services"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "npm"
+    directory: "/ivdj-v6/tests"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
