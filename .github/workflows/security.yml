@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Generisches Security-Gate, Nachfolger von ivdj-v6-security.yml (iVDJ v6, Phasen 46-56).
 # v6 ist mit Release 1.0 (Phase 56) abgeschlossen und eingefroren; das Gate zielt auf ivdj-v7/**.
-#
-# Der statische HTML-Sinken-Check ist fuer ivdj-v7/index.html aktuell REPORT-ONLY:
-# Stand 2026-12: 315 Befunde (Inline-Handler, HTML-Vorlagen ohne safeHTML, doppelte
-# Deklarationen). Verbindlich wird er mit der Phase-57-Serie (Sicherheitsbasis fuer v7,
-# siehe Roadmap-Issues `roadmap-57-plus` und Tracking-Issue #35).
+# Prueft statisch alle HTML-Senken und die Skript-Policy von ivdj-v7/index.html
+# (Phase-46-Muster: safeHTML-Tagging, keine Inline-Handler, CSP mit script-src-attr 'none').
 name: security gate
 
 on:
@@ -34,18 +31,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: HTML-Senken statisch pruefen (Report; Blocking ab Phase-57-Serie)
-        id: sinks
-        continue-on-error: true
+      - name: HTML-Senken und Skript-Policy statisch pruefen (Blocking)
         run: |
           npm ci --prefix ivdj-v6/tests --no-audit --no-fund
           node ivdj-v6/tests/check-html-sinks.mjs ivdj-v7/index.html
-
-      - name: Report-Befunde zusammenfassen
-        if: always()
-        run: |
-          if [ "${{ steps.sinks.outcome }}" = "failure" ]; then
-            echo "::warning::HTML-Sinken-Check fuer ivdj-v7 meldet Befunde. Report-only bis zur Phase-57-Serie (gate/security wird dort verbindlich)."
-          else
-            echo "HTML-Sinken-Check: keine Befunde"
-          fi

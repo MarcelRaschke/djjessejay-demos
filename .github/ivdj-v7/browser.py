@@ -69,7 +69,7 @@ def check_modules(page, fixture):
     page.get_by_role("button", name="Breakbeat", exact=True).click()
     assert page.evaluate("grid.kick.flatMap((step, i) => step.active ? [i] : [])") == [0, 6, 10]
     page.locator("#aiPrompt").fill("progressive house")
-    page.locator("button[onclick='generatePatternFromPrompt()']").click()
+    page.locator("button[data-on-click='generatePatternFromPrompt']").click()
     expect(page.locator("#aiStatus")).to_contain_text("Claude-API-Schlüssel")
     report("musicgen", "Vorlagen verändern den Sequencer, externer Prompt-Pfad ohne Schlüssel nicht ausgeführt")
 
@@ -83,7 +83,7 @@ def check_modules(page, fixture):
     report("aidj", "Sequencer-Wiedergabe und heuristische Mixempfehlungen ausgeführt")
 
     page.locator("#phase34SetlistToggleBtn").click()
-    page.locator("button[onclick='generateSetlist()']").click()
+    page.locator("button[data-on-click='generateSetlist']").click()
     assert page.locator("#setlistTableBody tr").count() >= 2
     assert page.evaluate("() => camelotDistance('12A', '1A') === 1 && camelotDistance('8A', '8B') === 1")
     page.locator("#phase34SetlistToggleBtn").click()
@@ -107,9 +107,9 @@ def check_modules(page, fixture):
     report("mixpoint", "Vier Loopvorschläge mit gültigen Zeitgrenzen erzeugt")
 
     page.locator("#cloudSyncToggle").click()
-    page.locator("button[onclick='testCloudConnection()']").click()
+    page.locator("button[data-on-click='testCloudConnection']").click()
     expect(page.locator("#cloudConnectionStatus")).to_contain_text("deaktiviert")
-    page.locator("#cloudSyncModal button[onclick='closeCloudSyncModal()']").click()
+    page.locator("#cloudSyncModal button[data-on-click='closeCloudSyncModal']").click()
     report("cloud", "Dialog erreichbar, externer Sync deaktiviert")
 
     page.get_by_role("button", name="Studio", exact=True).click()
