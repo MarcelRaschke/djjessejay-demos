@@ -1,0 +1,16 @@
+{
+  "name": "ivdj-v6-screenreader-runs",
+  "private": true,
+  "description": "Phase 53: automatisierte NVDA-/VoiceOver-Durchlaeufe als Vorbereitung der manuellen Screenreader-Abnahme",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@guidepup/guidepup": "0.41.0",
+    "@guidepup/playwright": "0.22.0",
+    "@guidepup/setup": "0.30.0",
+    "@playwright/test": "1.66.1"
+  }
+}

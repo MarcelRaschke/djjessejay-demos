@@ -1,0 +1,194 @@
+# SPDX-License-Identifier: MIT
+# Phase 56: Release-Kandidat bauen, unabhaengig nachbauen, signieren (Sigstore ueber
+# GitHub-Attestierungen), gegen diesen Workflow verifizieren und Rollback proben.
+# Veroeffentlicht nichts: kein Release, kein Tag, kein Deployment. Der Kandidat
+# bleibt ein Workflow-Artefakt, bis die Freigabe ausdruecklich erteilt ist.
+name: iVDJ v6 release candidate
+
+on:
+  pull_request:
+    paths:
+      - 'ivdj-v6/qa/**'
+      - 'ivdj-v6/Dockerfile'
+      - '.github/workflows/ivdj-v6-release.yml'
+  push:
+    tags:
+      - 'ivdj-v6-v*'
+  workflow_dispatch:
+    inputs:
+      previous_ref:
+        description: 'Vorherige bekannte Version fuer die Rollback-Probe (Commit, Tag oder Branch)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: release/build
+    runs-on: ubuntu-24.04
+    outputs:
+      sha256: ${{ steps.pkg.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Kandidat aus Git bauen (zweifach, lokal reproduzierbar)
+        id: pkg
+        run: |
+          python ivdj-v6/qa/acceptance.py package --repo . --commit "$GITHUB_SHA" --output ivdj-v6-candidate.zip | tee package.json
+          echo "sha256=$(python -c 'import json;print(json.load(open("package.json"))["sha256"])')" >> "$GITHUB_OUTPUT"
+      - name: SBOM des Pakets
+        run: python ivdj-v6/qa/sbom.py ivdj-v6-candidate.zip --commit "$GITHUB_SHA" --output ivdj-v6-candidate.cdx.json
+      - name: SBOM des Container-Images
+        run: |
+          docker buildx create --use --name ivdj-sbom >/dev/null
+          docker buildx build --sbom=true -o type=local,dest=image-out ivdj-v6
+          cp image-out/sbom.spdx.json ivdj-v6-image.spdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ivdj-v6-candidate
+          path: |
+            ivdj-v6-candidate.zip
+            ivdj-v6-candidate.cdx.json
+            ivdj-v6-image.spdx.json
+            package.json
+          retention-days: 90
+
+  rebuild:
+    # Zweiter Build auf anderem Runner-Image und anderer Python-Version.
+    name: release/rebuild
+    runs-on: ubuntu-22.04
+    outputs:
+      sha256: ${{ steps.pkg.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+      - name: Unabhaengiger Nachbau
+        id: pkg
+        run: |
+          git --version
+          python ivdj-v6/qa/acceptance.py package --repo . --commit "$GITHUB_SHA" --output rebuild.zip | tee package.json
+          echo "sha256=$(python -c 'import json;print(json.load(open("package.json"))["sha256"])')" >> "$GITHUB_OUTPUT"
+
+  reproducible:
+    name: release/reproducible
+    needs: [build, rebuild]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Builds muessen identisch sein
+        env:
+          A: ${{ needs.build.outputs.sha256 }}
+          B: ${{ needs.rebuild.outputs.sha256 }}
+        run: |
+          echo "build=$A rebuild=$B"
+          test -n "$A" && test "$A" = "$B"
+
+  attest:
+    name: release/attest
+    needs: [build, reproducible]
+    # Signieren nur, wo das Token schreiben darf: nicht bei PRs aus Forks.
+    # Build, Nachbau und Rollback-Probe laufen dort trotzdem.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ivdj-v6-candidate
+      - name: Digest des Artefakts pruefen
+        env:
+          A: ${{ needs.build.outputs.sha256 }}
+        run: echo "$A  ivdj-v6-candidate.zip" | sha256sum -c -
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ivdj-v6-candidate.zip
+      - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-path: ivdj-v6-candidate.zip
+          sbom-path: ivdj-v6-candidate.cdx.json
+
+  verify:
+    name: release/verify
+    needs: attest
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ivdj-v6-candidate
+      - name: Signatur und Provenance gegen diesen Workflow pruefen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNER: ${{ github.repository }}/.github/workflows/ivdj-v6-release.yml
+        run: |
+          gh attestation verify ivdj-v6-candidate.zip --repo "$GITHUB_REPOSITORY" --signer-workflow "$SIGNER" \
+            --format json > verify-provenance.json
+          gh attestation verify ivdj-v6-candidate.zip --repo "$GITHUB_REPOSITORY" --signer-workflow "$SIGNER" \
+            --predicate-type https://cyclonedx.org/bom > /dev/null
+          echo "Provenance und SBOM-Attestierung gueltig"
+      - name: Geaenderte Kopie muss abgewiesen werden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp ivdj-v6-candidate.zip tampered.zip
+          printf 'x' >> tampered.zip
+          if gh attestation verify tampered.zip --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Manipulierte Kopie wurde akzeptiert" >&2; exit 1
+          fi
+          echo "Manipulierte Kopie korrekt abgewiesen"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ivdj-v6-verification
+          path: verify-provenance.json
+          retention-days: 90
+
+  rollback:
+    name: release/rollback-drill
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Playwright
+        run: |
+          python -m pip install playwright==1.66.1
+          python -m playwright install --with-deps chromium
+      - name: Vorherige Version bestimmen
+        id: prev
+        env:
+          INPUT_PREVIOUS: ${{ github.event.inputs.previous_ref }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$INPUT_PREVIOUS" ]; then prev="$INPUT_PREVIOUS"
+          elif [ -n "$PR_BASE" ]; then prev="$PR_BASE"
+          else prev="$(git describe --tags --abbrev=0 --match 'ivdj-v6-v*' HEAD^ 2>/dev/null || git rev-parse HEAD^)"; fi
+          echo "ref=$prev" >> "$GITHUB_OUTPUT"
+          echo "Vorherige Version: $prev"
+      - name: Update, Rollback, erneute Installation
+        env:
+          PREV: ${{ steps.prev.outputs.ref }}
+        run: ivdj-v6/qa/rollback-drill.sh "$PREV" "$GITHUB_SHA" rollback-report
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ivdj-v6-rollback-drill
+          path: rollback-report/
+          retention-days: 90
