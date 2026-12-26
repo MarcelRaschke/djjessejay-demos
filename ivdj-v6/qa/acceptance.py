@@ -91,7 +91,9 @@ def local_browser(args):
     if target.username or target.password:
         raise ValueError("Keine Anmeldedaten in der Prüf-URL")
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=args.chromium)
+        # Ohne Nutzergeste startet sonst kein AudioContext im automatisierten Browser.
+        browser = p.chromium.launch(executable_path=args.chromium,
+                                    args=["--autoplay-policy=no-user-gesture-required"])
         def new_context(**options):
             context = browser.new_context(service_workers="block", **options)
             def guard(route):
@@ -102,7 +104,22 @@ def local_browser(args):
                     route.continue_()
             context.route("**/*", guard)
             return context
-        if args.mode == "axe":
+        if args.mode == "underrun-selftest":
+            # Gegenprobe zur Underrun-Messung: ein absichtlich ueberlasteter Audio-Thread
+            # muss als Underrun sichtbar werden. Nur im Testkontext, nie in der App.
+            context = new_context(bypass_csp=True)
+            page = context.new_page()
+            page.goto(args.url, wait_until="load")
+            stats = page.evaluate("""async () => { const c = new AudioContext();
+              const src = `registerProcessor('qa-busy', class extends AudioWorkletProcessor {
+                process() { const t = Date.now(); while (Date.now() - t < 6) {} return true; } });`;
+              await c.audioWorklet.addModule(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));
+              const busy = new AudioWorkletNode(c, 'qa-busy'); const osc = c.createOscillator();
+              osc.connect(busy); busy.connect(c.destination); osc.start();
+              await new Promise(r => setTimeout(r, 3000)); const s = c.playbackStats; await c.close();
+              return s ? {events: s.underrunEvents, durationMs: 1000 * s.underrunDuration} : null }""")
+            report = {"underrunsDetected": stats, "pass": bool(stats and stats["events"] > 0)}
+        elif args.mode == "axe":
             context = new_context(bypass_csp=True)
             page = context.new_page()
             # Injection is only the external test driver, never a change to app CSP.
@@ -157,11 +174,28 @@ def local_browser(args):
               };
             }""")
             page.locator("#playBtn").click()
+            # AudioContext.playbackStats zaehlt Underruns der Audio-Ausgabe des Browsers.
+            # In CI ist die Ausgabe ein virtuelles Geraet: gemessen wird die Render-Pipeline
+            # bis zur Senke, keine physische Soundkarte.
+            stats_js = """() => { const s = audioCtx?.playbackStats; return s ? {
+              underrunEvents: s.underrunEvents, underrunDuration: s.underrunDuration,
+              totalDuration: s.totalDuration, maximumLatency: s.maximumLatency} : null }"""
+            stats_start = page.evaluate(stats_js)
             page.wait_for_timeout(args.seconds * 1000)
             observation = page.evaluate("""() => ({
               lead: window.ivdjQaLeadMs, context: audioCtx?.state, running: isPlaying
             })""")
+            stats_end = page.evaluate(stats_js)
             page.locator("#playBtn").click()
+            underruns = None
+            if stats_start and stats_end:
+                underruns = {
+                    "events": stats_end["underrunEvents"] - stats_start["underrunEvents"],
+                    "durationMs": round(1000 * (stats_end["underrunDuration"] - stats_start["underrunDuration"]), 3),
+                    "renderedSeconds": round(stats_end["totalDuration"] - stats_start["totalDuration"], 3),
+                    "maximumLatencyMs": round(1000 * stats_end["maximumLatency"], 3),
+                    "source": "AudioContext.playbackStats",
+                }
             lead = observation["lead"]
             # The initial scheduling event legitimately lands on the current timeline.
             late = [max(0, -ms) for ms in lead[1:]]
@@ -173,9 +207,11 @@ def local_browser(args):
                 "schedulerLateP99Ms": percentile(late, .99) if late else None,
                 "schedulerMissesOver5Ms": sum(ms > 5 for ms in late),
                 "audioContextRunning": context_pass, "seconds": args.seconds,
-                "pageErrors": errors, "underrunsMeasured": False, "phase55Accepted": False,
+                "pageErrors": errors, "underrunsMeasured": underruns is not None,
+                "underruns": underruns, "phase55Accepted": False,
                 "pass": bool(context_pass and late and not errors and
-                    percentile(load_times, .99) <= args.load_p99_ms and not any(ms > 5 for ms in late)),
+                    percentile(load_times, .99) <= args.load_p99_ms and not any(ms > 5 for ms in late) and
+                    (underruns["events"] == 0 if underruns else not args.require_underrun_stats)),
             }
         report["browser"] = browser.version
         browser.close()
@@ -192,16 +228,18 @@ def main():
     pack.add_argument("--repo", default=".")
     pack.add_argument("--commit", required=True)
     pack.add_argument("--output", required=True)
-    for mode in ("axe", "playback-smoke"):
+    for mode in ("axe", "playback-smoke", "underrun-selftest"):
         browser = sub.add_parser(mode)
         browser.add_argument("--url", required=True)
         browser.add_argument("--chromium")
         if mode == "axe":
             browser.add_argument("--axe-js", required=True)
-        else:
+        elif mode == "playback-smoke":
             browser.add_argument("--seconds", type=int, default=10)
             browser.add_argument("--loads", type=int, default=10)
             browser.add_argument("--load-p99-ms", type=int, default=2000)
+            browser.add_argument("--require-underrun-stats", action="store_true",
+                                 help="Fehlschlag, wenn der Browser keine Underrun-Zaehler liefert")
     args = parser.parse_args()
     if args.mode == "screenreader":
         validate_screenreader(json.loads(args.evidence.read_text()), args.commit)
