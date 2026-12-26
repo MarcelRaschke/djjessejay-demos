@@ -43,28 +43,23 @@ jobs:
         with:
           python-version: '3.12'
       - uses: guidepup/setup-action@acf1a64cc26292ebe0db6a28d1341bd1bae93c65 # 0.21.0
-        with:
-          record: true
+        if: runner.os == 'Windows'
       - name: Install pinned dependencies
         run: |
           npm ci --no-audit --no-fund
           npx playwright install ${{ matrix.browser }}
+      - name: VoiceOver einrichten (gepinnte Guidepup-CLI)
+        # setup-action legt auf macOS 15 die lokalen VoiceOver-Einstellungen
+        # nicht an, die Guidepup 0.41 erwartet; die CLI im Lockfile schon.
+        if: runner.os == 'macOS'
+        run: npx guidepup setup --ci --macos-record
       - name: Screenreader-Assets fuer die gepinnte Guidepup-Version
         # setup-action richtet das Betriebssystem ein; die zur Guidepup-Version
         # passenden NVDA-/VoiceOver-Assets installiert der Projekt-CLI.
         run: npx guidepup install
-      - name: VoiceOver-Einstellungsabbild pruefen (Diagnose)
-        if: runner.os == 'macOS'
-        continue-on-error: true
-        run: |
-          dmg="$(find "$HOME/Library/Caches/guidepup/voiceover" -name '*.dmg' | head -1)"
-          echo "dmg=$dmg"; sw_vers; id -un
-          hdiutil attach "$dmg" -mountpoint /Volumes/GuidepupVoiceOverPreferences -shadow "$dmg.shadow" && \
-            hdiutil detach /Volumes/GuidepupVoiceOverPreferences
       - name: Durchlauf "navigation"
         env:
           IVDJ_SR_BROWSER: ${{ matrix.browser }}
-          DEBUG: ${{ runner.os == 'macOS' && 'guidepup*' || '' }}
         run: npx playwright test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
