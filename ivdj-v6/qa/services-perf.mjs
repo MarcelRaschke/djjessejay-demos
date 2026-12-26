@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {setTimeout as wait} from 'node:timers/promises';
 import {performance} from 'node:perf_hooks';
 import {arch, platform, release} from 'node:os';
+import {existsSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {createIVDJServer} from '../services/server.mjs';
 import {passwordRecord} from '../services/accounts.mjs';
@@ -12,10 +13,15 @@ import {passwordRecord} from '../services/accounts.mjs';
 const require = createRequire(new URL('../services/package.json', import.meta.url));
 const {WebSocket} = require('ws');
 const mode = process.argv[2] ?? '--smoke';
-if (!['--smoke', '--full'].includes(mode) || process.argv.length > 3) {
-  throw new Error('Aufruf: node ivdj-v6/qa/services-perf.mjs [--smoke|--full]');
+// --while-file <pfad>: Dauerlast, solange die Datei existiert (gate/perf). Proxy- und
+// Relay-Clients laufen unabhaengig voneinander und gleichmaessig getaktet weiter.
+const sustainedFile = mode === '--while-file' ? process.argv[3] : null;
+if (!(['--smoke', '--full'].includes(mode) && process.argv.length === 3 || process.argv.length === 2) &&
+    !(mode === '--while-file' && sustainedFile && process.argv.length === 4)) {
+  throw new Error('Aufruf: node ivdj-v6/qa/services-perf.mjs [--smoke|--full|--while-file <pfad>]');
 }
-const full = mode === '--full';
+const sustained = sustainedFile !== null;
+const full = mode === '--full' || sustained;
 const clientCount = full ? 16 : 4;
 const roomCount = full ? 4 : 2;
 const proxyCount = full ? 8 : 2;
@@ -94,10 +100,16 @@ try {
     assert(cookie, 'Session-Cookie fehlt');
     clients.push(cookie);
   }
+  const hardStop = performance.now() + 3 * 60 * 60 * 1000;
+  const running = (n, limit) => sustained ? existsSync(sustainedFile) && performance.now() < hardStop : n < limit;
+  const starts = {proxy: [], relay: []};
   async function proxy(cookie) {
     const values = [];
-    for (let i = 0; i < proxyEach; i++) {
+    for (let i = 0; running(i, proxyEach); i++) {
+      // Dauerlast: 5 Anfragen/s je Client, unter dem Fixture-Limit von 1500/min.
+      if (sustained) await wait(200);
       const started = performance.now();
+      starts.proxy.push(started);
       const response = await fetch(base + '/api/ivdj/ai', {
         method:'POST', headers:{origin, cookie, 'content-type':'application/json'},
         body:JSON.stringify({prompt:'Local deterministic performance fixture', model}),
@@ -117,10 +129,11 @@ try {
     let last = initial.version;
     const values = [];
     const key = 'benchGain' + i;
-    for (let n = 0; n < relayEach; n++) {
+    for (let n = 0; running(n, relayEach); n++) {
       // Two paced benign updates per second, below the fixture's normal per-client quota.
       await wait(500);
       const started = performance.now();
+      starts.relay.push(started);
       const ack = await snapshot(ws, (data) => data.version > last && data.values?.[key] === n,
                                  () => ws.send(JSON.stringify({op:'set', key, value:n})));
       last = ack.version;
@@ -132,14 +145,21 @@ try {
     Promise.all(clients.slice(0, proxyCount).map(proxy)),
     Promise.all(clients.map(relay)),
   ]);
-  assert.equal(calls, proxyCount * proxyEach, 'Fixture-Provider-Anzahl passt nicht');
+  assert.equal(calls, sustained ? proxyMeasurements.flat().length : proxyCount * proxyEach,
+               'Fixture-Provider-Anzahl passt nicht');
   const px = percentiles(proxyMeasurements.flat());
   const rx = percentiles(relayMeasurements.flat());
-  const pass = px.p95Ms <= 150 && px.p99Ms <= 300 && rx.p95Ms <= 100 && rx.p99Ms <= 200;
+  // Groesste Luecke zwischen zwei Anfragestarts: belegt, dass die Last ununterbrochen lief.
+  const maxGap = list => +list.toSorted((a, b) => a - b).reduce((gap, t, i, all) =>
+    i ? Math.max(gap, t - all[i - 1]) : 0, 0).toFixed(2);
+  const continuity = {proxyMaxGapMs: maxGap(starts.proxy), relayMaxGapMs: maxGap(starts.relay),
+                      proxyRequests: starts.proxy.length, relayUpdates: starts.relay.length};
+  const pass = px.p95Ms <= 150 && px.p99Ms <= 300 && rx.p95Ms <= 100 && rx.p99Ms <= 200 &&
+    (!sustained || continuity.proxyMaxGapMs <= 1000 && continuity.relayMaxGapMs <= 1000);
   console.log(JSON.stringify({
     mode, fixture: 'in-process; no external provider', node:process.version, arch:arch(),
     platform:platform(), kernel:release(), proxyClients:proxyCount,
-    relayClients:clientCount, relayRooms:roomCount, proxy:px, relay:rx, pass,
+    relayClients:clientCount, relayRooms:roomCount, proxy:px, relay:rx, continuity, pass,
     phase55Accepted:false,
   }, null, 2));
   process.exitCode = pass ? 0 : 1;

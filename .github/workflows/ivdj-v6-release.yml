@@ -79,14 +79,10 @@ jobs:
           python ivdj-v6/qa/acceptance.py package --repo . --commit "$GITHUB_SHA" --output rebuild.zip | tee package.json
           echo "sha256=$(python -c 'import json;print(json.load(open("package.json"))["sha256"])')" >> "$GITHUB_OUTPUT"
 
-  attest:
-    name: release/attest
+  reproducible:
+    name: release/reproducible
     needs: [build, rebuild]
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
     steps:
       - name: Builds muessen identisch sein
         env:
@@ -95,6 +91,19 @@ jobs:
         run: |
           echo "build=$A rebuild=$B"
           test -n "$A" && test "$A" = "$B"
+
+  attest:
+    name: release/attest
+    needs: [build, reproducible]
+    # Signieren nur, wo das Token schreiben darf: nicht bei PRs aus Forks.
+    # Build, Nachbau und Rollback-Probe laufen dort trotzdem.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ivdj-v6-candidate
