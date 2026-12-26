@@ -27,7 +27,7 @@ jobs:
             os: windows-2022
             browser: firefox
           - reader: VoiceOver
-            os: macos-14
+            os: macos-15
             browser: webkit
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -49,6 +49,10 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx playwright install ${{ matrix.browser }}
+      - name: Screenreader-Assets fuer die gepinnte Guidepup-Version
+        # setup-action richtet das Betriebssystem ein; die zur Guidepup-Version
+        # passenden NVDA-/VoiceOver-Assets installiert der Projekt-CLI.
+        run: npx guidepup install
       - name: Durchlauf "navigation"
         env:
           IVDJ_SR_BROWSER: ${{ matrix.browser }}
